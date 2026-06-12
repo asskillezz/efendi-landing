@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Title + description are also kept in sync per-language by script.js -->
+  <title>Efendi | Turkish Cafe — Бишкек, Дордой Плаза</title>
+  <meta name="description" content="Efendi — турецкая кухня в Бишкеке. Открытая кухня, турецкие завтраки до 14:00, кебабы, стейки. Дордой Плаза, 4 этаж." />
+
+  <!-- Open Graph: og:image uses the logo (only brand asset we have) -->
+  <meta property="og:type" content="restaurant" />
+  <meta property="og:title" content="Efendi | Turkish Cafe — Бишкек" />
+  <meta property="og:description" content="Турция ближе, чем ты думаешь. Турецкая кухня, открытая кухня, завтраки до 14:00. Дордой Плаза, 4 этаж." />
+  <meta property="og:image" content="images/logo.png" />
+
+  <!-- Favicon = logo -->
+  <link rel="icon" type="image/png" href="images/logo.png" />
+
+  <!-- Google Fonts: Playfair Display (headings) + Inter (body), Cyrillic subset -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap&subset=cyrillic" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <!-- ===================== HEADER / NAV ===================== -->
+  <header class="header" id="top">
+    <div class="container header__inner">
+      <!-- Text-based SVG logo (injected by script.js). Swap for the client's
+           official hi-res logo later if provided. -->
+      <a class="brand" href="#top" aria-label="Efendi Turkish Cafe">
+        <span class="brand__logo" data-logo="lockup"></span>
+      </a>
+
+      <nav class="nav" id="navMenu" aria-label="Основная навигация">
+        <a href="#about" data-i18n="nav.about">О нас</a>
+        <a href="#breakfast" data-i18n="nav.breakfast">Завтраки</a>
+        <a href="menu.html" data-i18n="nav.menu">Меню</a>
+        <a href="#gallery" data-i18n="nav.gallery">Атмосфера</a>
+        <a href="#vip" data-i18n="nav.vip">VIP-кабинка</a>
+        <a href="#booking" data-i18n="nav.booking">Бронь</a>
+        <a href="#contacts" data-i18n="nav.contacts">Контакты</a>
+      </nav>
+
+      <div class="header__right">
+        <div class="lang" role="group" aria-label="Язык / Тил">
+          <button class="lang-btn" data-lang="ru" aria-pressed="true">RU</button>
+          <span class="lang__sep">/</span>
+          <button class="lang-btn" data-lang="kg" aria-pressed="false">KG</button>
+        </div>
+        <button class="nav-toggle" id="navToggle" aria-label="Меню" aria-expanded="false" aria-controls="navMenu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== HERO ===================== -->
+    <!-- PLACEHOLDER background: no interior/dish hero photo exists yet.
+         Drop a file at images/placeholder-hero.jpg to fill it — the CSS
+         references that filename behind the dark gradient, so it appears
+         automatically once added. Keep it dark/atmospheric. -->
+    <section class="hero" id="hero">
+      <div class="hero__bg" aria-hidden="true"></div>
+      <div class="container hero__inner reveal">
+        <div class="hero__logo" data-logo="hero" aria-label="Efendi Turkish Cafe"></div>
+        <h1 class="hero__slogan" data-i18n="hero.slogan">Турция ближе, чем ты думаешь</h1>
+        <p class="hero__sub" data-i18n="hero.sub">Турецкая кухня · открытая кухня · Дордой Плаза, 4 этаж</p>
+        <div class="hero__cta">
+          <a class="btn btn--gold" href="#booking" data-i18n="hero.book">Забронировать стол</a>
+          <a class="btn btn--wa" href="https://wa.me/996503531212" target="_blank" rel="noopener" data-i18n="hero.wa">Написать в WhatsApp</a>
+          <!-- QR dropped per client: visitor is already on their phone. 2GIS route instead. -->
+          <a class="btn btn--ghost" href="https://2gis.kg/bishkek/search/Дордой Плаза" target="_blank" rel="noopener" data-i18n="hero.route">Маршрут / 2GIS</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TRUST STRIP ===================== -->
+    <section class="trust">
+      <div class="container trust__row">
+        <div class="trust__item reveal"><span class="trust__ico" aria-hidden="true">🔥</span><span data-i18n="trust.cook">Готовим при вас — открытая кухня</span></div>
+        <div class="trust__item reveal"><span class="trust__ico" aria-hidden="true">🌿</span><span data-i18n="trust.fresh">Всё самое свежее, каждый день</span></div>
+        <div class="trust__item reveal"><span class="trust__ico" aria-hidden="true">☕</span><span data-i18n="trust.breakfast">Турецкие завтраки до 14:00</span></div>
+      </div>
+    </section>
+
+    <!-- ===================== ABOUT ===================== -->
+    <section class="section" id="about">
+      <div class="container about reveal">
+        <div class="about__text">
+          <h2 class="section__title" data-i18n="about.title">О ресторане</h2>
+          <p data-i18n="about.text">Efendi — это вкус настоящей Турции в сердце Бишкека…</p>
+        </div>
+        <!-- PLACEHOLDER: interior / open-kitchen photo. Swap images/placeholder-interior.jpg -->
+        <figure class="ph ph--about" data-fill="images/placeholder-interior.jpg">
+          <span class="ph__wm" data-logo="mark" aria-hidden="true"></span>
+          <figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ===================== TURKISH BREAKFAST (strong offer) ===================== -->
+    <section class="section breakfast" id="breakfast">
+      <div class="container breakfast__inner reveal">
+        <!-- PLACEHOLDER: big breakfast photo. Swap images/placeholder-breakfast.jpg
+             (a cropped breakfast thumbnail exists in the menu, but a full hero shot
+             from the client would look best here) -->
+        <figure class="ph ph--breakfast" data-fill="images/placeholder-breakfast.jpg">
+          <span class="ph__wm" data-logo="mark" aria-hidden="true"></span>
+          <figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption>
+        </figure>
+        <div class="breakfast__text">
+          <span class="kicker" data-i18n="bf.kicker">до 14:00</span>
+          <h2 class="section__title" data-i18n="bf.title">Турецкие завтраки</h2>
+          <p data-i18n="bf.text">Большой турецкий завтрак с сырами, оливками, выпечкой…</p>
+          <a class="btn btn--gold" href="#booking" data-i18n="bf.cta">Забронировать на завтрак</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MENU TEASER ===================== -->
+    <!-- Full 108-item menu lives on menu.html to keep the landing short and
+         conversion-focused. Here we show only a few photo highlights. -->
+    <section class="section menu-teaser" id="menu">
+      <div class="container">
+        <div class="menu__head reveal">
+          <h2 class="section__title" data-i18n="menu.title">Меню</h2>
+          <p class="section__sub" data-i18n="menu.teaserSub">Кебабы, стейки, турецкие завтраки и десерты — попробуйте всё.</p>
+        </div>
+        <div class="teaser-grid reveal" id="menuTeaser"><!-- highlight cards rendered by script.js --></div>
+        <div class="menu-teaser__cta reveal">
+          <a class="btn btn--gold btn--lg" href="menu.html" data-i18n="menu.viewAll">Смотреть всё меню</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== GALLERY / ATMOSPHERE ===================== -->
+    <section class="section gallery" id="gallery">
+      <div class="container">
+        <div class="menu__head reveal">
+          <h2 class="section__title" data-i18n="gallery.title">Атмосфера</h2>
+          <p class="section__sub" data-i18n="gallery.sub">Интерьер, открытая кухня и подача блюд.</p>
+        </div>
+        <!-- PLACEHOLDER gallery: no real interior/atmosphere photos yet.
+             Swap each images/placeholder-gallery-N.jpg; set data-lightbox on the
+             tile to the real image to enable the lightbox. -->
+        <div class="grid-gallery reveal">
+          <figure class="ph ph--tile" data-fill="images/placeholder-gallery-1.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
+          <figure class="ph ph--tile" data-fill="images/placeholder-gallery-2.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
+          <figure class="ph ph--tile" data-fill="images/placeholder-gallery-3.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
+          <figure class="ph ph--tile" data-fill="images/placeholder-gallery-4.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
+          <figure class="ph ph--tile" data-fill="images/placeholder-gallery-5.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
+          <figure class="ph ph--tile" data-fill="images/placeholder-gallery-6.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== VIP ROOM ===================== -->
+    <section class="section vip" id="vip">
+      <div class="container vip__inner reveal">
+        <!-- PLACEHOLDER: VIP room photo. Swap images/placeholder-vip.jpg -->
+        <figure class="ph ph--vip" data-fill="images/placeholder-vip.jpg">
+          <span class="ph__wm" data-logo="mark" aria-hidden="true"></span>
+          <figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption>
+        </figure>
+        <div class="vip__text">
+          <h2 class="section__title" data-i18n="vip.title">VIP-кабинка</h2>
+          <p data-i18n="vip.text">Отдельная кабинка для приватного ужина…</p>
+          <a class="btn btn--gold" href="#booking" data-i18n="vip.cta">Забронировать VIP</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== BOOKING ===================== -->
+    <section class="section booking" id="booking">
+      <div class="container booking__inner reveal">
+        <h2 class="section__title" data-i18n="booking.title">Бронирование стола</h2>
+        <p class="section__sub" data-i18n="booking.sub">Заполните форму — заявка откроется в WhatsApp.</p>
+
+        <form class="form" id="bookingForm" novalidate>
+          <div class="form__row">
+            <label class="field">
+              <span data-i18n="booking.name">Имя</span>
+              <input id="bk-name" type="text" name="name" autocomplete="name" required data-i18n-ph="booking.namePh" placeholder="Ваше имя" />
+            </label>
+            <label class="field">
+              <span data-i18n="booking.phone">Телефон</span>
+              <input id="bk-phone" type="tel" name="phone" autocomplete="tel" inputmode="tel" required data-i18n-ph="booking.phonePh" placeholder="Номер телефона" />
+            </label>
+          </div>
+          <div class="form__row">
+            <label class="field">
+              <span data-i18n="booking.date">Дата</span>
+              <input id="bk-date" type="date" name="date" />
+            </label>
+            <label class="field">
+              <span data-i18n="booking.time">Время</span>
+              <input id="bk-time" type="time" name="time" />
+            </label>
+            <label class="field">
+              <span data-i18n="booking.guests">Кол-во гостей</span>
+              <input id="bk-guests" type="number" name="guests" min="1" max="50" inputmode="numeric" data-i18n-ph="booking.guestsPh" placeholder="Количество гостей" />
+            </label>
+          </div>
+          <label class="field">
+            <span data-i18n="booking.comment">Комментарий</span>
+            <textarea id="bk-comment" name="comment" rows="3" data-i18n-ph="booking.commentPh"></textarea>
+          </label>
+          <button class="btn btn--wa btn--block" type="submit" data-i18n="booking.submit">Отправить в WhatsApp</button>
+          <p class="form__hint" data-i18n="booking.hint">Нажимая кнопку, вы откроете WhatsApp с готовым сообщением.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== CONTACTS ===================== -->
+    <section class="section contacts" id="contacts">
+      <div class="container contacts__inner reveal">
+        <div class="contacts__info">
+          <h2 class="section__title" data-i18n="contacts.title">Контакты и локация</h2>
+          <dl class="contacts__list">
+            <dt data-i18n="contacts.addrLabel">Адрес</dt>
+            <dd data-i18n="contacts.addr">ТРЦ Дордой Плаза, 4 этаж, ул. Ибраимова 115, Бишкек</dd>
+            <dt data-i18n="contacts.hoursLabel">Часы работы</dt>
+            <dd data-i18n="contacts.hours">Ежедневно 10:00 — 22:00</dd>
+            <dt data-i18n="contacts.phoneLabel">Телефон / WhatsApp</dt>
+            <dd><a href="tel:+996503531212">+996 503 53 12 12</a></dd>
+            <dt data-i18n="contacts.instaLabel">Instagram</dt>
+            <dd><a href="https://instagram.com/efendi_kg" target="_blank" rel="noopener">@efendi_kg</a></dd>
+          </dl>
+          <div class="contacts__btns">
+            <a class="btn btn--ghost" href="https://2gis.kg/bishkek/search/Дордой Плаза" target="_blank" rel="noopener" data-i18n="contacts.gis">Открыть в 2GIS</a>
+            <a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&query=Дордой+Плаза+Бишкек" target="_blank" rel="noopener" data-i18n="contacts.gmaps">Google Maps</a>
+            <a class="btn btn--wa" href="https://wa.me/996503531212" target="_blank" rel="noopener" data-i18n="contacts.wa">WhatsApp</a>
+          </div>
+        </div>
+        <div class="contacts__map">
+          <!-- Keyless Google Maps embed. Replace q= with the exact firm pin if available. -->
+          <iframe
+            title="Efendi — Дордой Плаза, Бишкек"
+            src="https://maps.google.com/maps?q=Дордой%20Плаза%20Бишкек&z=16&output=embed"
+            loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <a class="brand" href="#top">
+        <span class="brand__logo" data-logo="lockup"></span>
+      </a>
+      <p class="footer__tag" data-i18n="footer.tag">Турецкая кухня в Бишкеке</p>
+      <div class="footer__links">
+        <a href="https://instagram.com/efendi_kg" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://wa.me/996503531212" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="tel:+996503531212">+996 503 53 12 12</a>
+      </div>
+      <p class="footer__rights" data-i18n="footer.rights">© 2026 Efendi Turkish Cafe.</p>
+    </div>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox__close" aria-label="Закрыть">×</button>
+    <img class="lightbox__img" id="lightboxImg" src="" alt="" />
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,647 @@
+/* =========================================================================
+   Efendi Turkish Cafe — landing logic
+   Vanilla JS only. No frameworks, no libraries.
+   Responsibilities: RU/KG language switch, menu rendering, lightbox,
+   booking form -> WhatsApp, mobile nav, scroll fade-in.
+   ========================================================================= */
+
+'use strict';
+
+/* -------------------------------------------------------------------------
+   1) UI STRINGS (static copy). Russian default, Kyrgyz toggle.
+   Keys map to [data-i18n] / [data-i18n-ph] attributes in index.html.
+   ------------------------------------------------------------------------- */
+const I18N = {
+  ru: {
+    'meta.title': 'Efendi | Turkish Cafe — Бишкек, Дордой Плаза',
+    'meta.titleMenu': 'Меню — Efendi | Turkish Cafe, Бишкек',
+    'meta.desc': 'Efendi — турецкая кухня в Бишкеке. Открытая кухня, турецкие завтраки до 14:00, кебабы, стейки. Дордой Плаза, 4 этаж. Бронь стола в один клик.',
+
+    'nav.about': 'О нас',
+    'nav.breakfast': 'Завтраки',
+    'nav.menu': 'Меню',
+    'nav.gallery': 'Атмосфера',
+    'nav.vip': 'VIP-кабинка',
+    'nav.booking': 'Бронь',
+    'nav.contacts': 'Контакты',
+
+    'hero.slogan': 'Турция ближе, чем ты думаешь',
+    'hero.sub': 'Турецкая кухня · открытая кухня · Дордой Плаза, 4 этаж',
+    'hero.book': 'Забронировать стол',
+    'hero.wa': 'Написать в WhatsApp',
+    'hero.route': 'Маршрут / 2GIS',
+
+    'trust.cook': 'Готовим при вас — открытая кухня',
+    'trust.fresh': 'Всё самое свежее, каждый день',
+    'trust.breakfast': 'Турецкие завтраки до 14:00',
+
+    'about.title': 'О ресторане',
+    'about.text': 'Efendi — это вкус настоящей Турции в сердце Бишкека. Открытая кухня, запах углей и блюда, приготовленные при вас. Мы готовим по турецким традициям и встречаем каждого гостя как дорогого друга.',
+
+    'bf.kicker': 'до 14:00',
+    'bf.title': 'Турецкие завтраки',
+    'bf.text': 'Большой турецкий завтрак с сырами, оливками, выпечкой и горячими блюдами. Подаём каждый день до 14:00 — на одного, на двоих или на компанию.',
+    'bf.cta': 'Забронировать на завтрак',
+
+    'menu.title': 'Меню',
+    'menu.sub': 'Более 90 блюд турецкой кухни. Цены в сомах.',
+    'menu.teaserSub': 'Кебабы, стейки, турецкие завтраки и десерты — попробуйте всё.',
+    'menu.viewAll': 'Смотреть всё меню',
+    'menu.back': 'На главную',
+    'menu.bookCta': 'Забронировать стол',
+    'menu.drinksNote': 'Цены на напитки уточняйте у официанта.',
+    'menu.photoNote': 'Фото блюд — пример подачи.',
+    'teaser.from': 'от',
+
+    'gallery.title': 'Атмосфера',
+    'gallery.sub': 'Интерьер, открытая кухня и подача блюд.',
+
+    'vip.title': 'VIP-кабинка',
+    'vip.text': 'Отдельная кабинка для приватного ужина — для семьи, друзей или деловой встречи. Уютно, тихо и по-турецки гостеприимно. Бронируйте заранее.',
+    'vip.cta': 'Забронировать VIP',
+
+    'booking.title': 'Бронирование стола',
+    'booking.sub': 'Заполните форму — заявка откроется в WhatsApp одним сообщением.',
+    'booking.name': 'Имя',
+    'booking.phone': 'Телефон',
+    'booking.date': 'Дата',
+    'booking.time': 'Время',
+    'booking.guests': 'Кол-во гостей',
+    'booking.comment': 'Комментарий',
+    'booking.namePh': 'Ваше имя',
+    'booking.phonePh': 'Номер телефона',
+    'booking.guestsPh': 'Количество гостей',
+    'booking.commentPh': 'Комментарий (необязательно)',
+    'booking.submit': 'Отправить в WhatsApp',
+    'booking.hint': 'Нажимая кнопку, вы откроете WhatsApp с готовым сообщением.',
+
+    'contacts.title': 'Контакты и локация',
+    'contacts.addrLabel': 'Адрес',
+    'contacts.addr': 'ТРЦ Дордой Плаза, 4 этаж, ул. Ибраимова 115, Бишкек',
+    'contacts.hoursLabel': 'Часы работы',
+    'contacts.hours': 'Ежедневно 10:00 — 22:00',
+    'contacts.phoneLabel': 'Телефон / WhatsApp',
+    'contacts.instaLabel': 'Instagram',
+    'contacts.gis': 'Открыть в 2GIS',
+    'contacts.gmaps': 'Google Maps',
+    'contacts.wa': 'WhatsApp',
+
+    'footer.rights': '© 2026 Efendi Turkish Cafe. Все права защищены.',
+    'footer.tag': 'Турецкая кухня в Бишкеке',
+
+    'ph.soon': 'Фото скоро',
+    'menu.cat': 'Категории',
+  },
+
+  kg: {
+    'meta.title': 'Efendi | Turkish Cafe — Бишкек, Дордой Плаза',
+    'meta.titleMenu': 'Меню — Efendi | Turkish Cafe, Бишкек',
+    'meta.desc': 'Efendi — Бишкектеги түрк ашканасы. Ачык ашкана, түрк таңкы тамактары 14:00гө чейин, кебабдар, стейктер. Дордой Плаза, 4 кабат. Столду бир баскычта брондоо.',
+
+    'nav.about': 'Биз жөнүндө',
+    'nav.breakfast': 'Завтрактар',
+    'nav.menu': 'Меню',
+    'nav.gallery': 'Атмосфера',
+    'nav.vip': 'VIP-кабинка',
+    'nav.booking': 'Брондоо',
+    'nav.contacts': 'Байланыш',
+
+    'hero.slogan': 'Түркия ойлогонуңдан жакын',
+    'hero.sub': 'Түрк ашканасы · ачык ашкана · Дордой Плаза, 4 кабат',
+    'hero.book': 'Стол брондоо',
+    'hero.wa': 'WhatsAppка жазуу',
+    'hero.route': 'Маршрут / 2GIS',
+
+    'trust.cook': 'Көз алдыңызда даярдайбыз — ачык ашкана',
+    'trust.fresh': 'Күн сайын эң жаңысы',
+    'trust.breakfast': 'Түрк таңкы тамактары 14:00гө чейин',
+
+    'about.title': 'Ресторан жөнүндө',
+    'about.text': 'Efendi — Бишкектин жүрөгүндөгү чыныгы Түркиянын даамы. Ачык ашкана, көмүрдүн жыты жана көз алдыңызда даярдалган тамактар. Биз түрк салттары боюнча даярдап, ар бир конокту кадырлуу досубуздай тосуп алабыз.',
+
+    'bf.kicker': '14:00гө чейин',
+    'bf.title': 'Түрк таңкы тамактары',
+    'bf.text': 'Сырлар, зайтун, токоч жана ысык тамактар менен чоң түрк таңкы тамагы. Күн сайын 14:00гө чейин — бир кишиге, экөөгө же чоң компанияга.',
+    'bf.cta': 'Завтракка брондоо',
+
+    'menu.title': 'Меню',
+    'menu.sub': 'Түрк ашканасынын 90дан ашык тамагы. Баасы сом менен.',
+    'menu.teaserSub': 'Кебабдар, стейктер, түрк завтрактары жана десерттер — баарын татып көрүңүз.',
+    'menu.viewAll': 'Бардык менюну көрүү',
+    'menu.back': 'Башкы бетке',
+    'menu.bookCta': 'Стол брондоо',
+    'menu.drinksNote': 'Суусундуктардын баасын официанттан сураңыз.',
+    'menu.photoNote': 'Тамактардын сүрөтү — берүүнүн үлгүсү.',
+    'teaser.from': 'баштап',
+
+    'gallery.title': 'Атмосфера',
+    'gallery.sub': 'Интерьер, ачык ашкана жана тамактардын берилиши.',
+
+    'vip.title': 'VIP-кабинка',
+    'vip.text': 'Жеке кечки тамак үчүн өзүнчө кабинка — үй-бүлө, достор же иш жолугушуу үчүн. Жайлуу, тынч жана түркчө меймандос. Алдын ала брондоңуз.',
+    'vip.cta': 'VIP брондоо',
+
+    'booking.title': 'Стол брондоо',
+    'booking.sub': 'Форманы толтуруңуз — арыз WhatsAppта бир билдирүү менен ачылат.',
+    'booking.name': 'Аты',
+    'booking.phone': 'Телефон',
+    'booking.date': 'Күнү',
+    'booking.time': 'Убактысы',
+    'booking.guests': 'Конок саны',
+    'booking.comment': 'Комментарий',
+    'booking.namePh': 'Атыңыз',
+    'booking.phonePh': 'Телефон номери',
+    'booking.guestsPh': 'Конок саны',
+    'booking.commentPh': 'Комментарий (милдеттүү эмес)',
+    'booking.submit': 'WhatsAppка жөнөтүү',
+    'booking.hint': 'Баскычты бассаңыз, даяр билдирүү менен WhatsApp ачылат.',
+
+    'contacts.title': 'Байланыш жана жайгашуу',
+    'contacts.addrLabel': 'Дарек',
+    'contacts.addr': 'Дордой Плаза СОБ, 4 кабат, Ибраимова көч. 115, Бишкек',
+    'contacts.hoursLabel': 'Иш убактысы',
+    'contacts.hours': 'Күн сайын 10:00 — 22:00',
+    'contacts.phoneLabel': 'Телефон / WhatsApp',
+    'contacts.instaLabel': 'Instagram',
+    'contacts.gis': '2GISте ачуу',
+    'contacts.gmaps': 'Google Maps',
+    'contacts.wa': 'WhatsApp',
+
+    'footer.rights': '© 2026 Efendi Turkish Cafe. Бардык укуктар корголгон.',
+    'footer.tag': 'Бишкектеги түрк ашканасы',
+
+    'ph.soon': 'Сүрөт жакында',
+    'menu.cat': 'Категориялар',
+  },
+};
+
+/* -------------------------------------------------------------------------
+   2) MENU DATA — read from the @efendi_kg story menu (15 апреля).
+   Each item: r = name (RU), k = name (KG), p = price (сом, "" => «—»),
+   w = portion/weight, d/dk = short ingredient line RU/KG.
+   `img` on a category is a hero thumbnail cropped from the screenshots.
+   NOTE: prices/composition are taken verbatim from the menu screenshots —
+   do not invent. Verify with the client before publishing if anything changed.
+   ------------------------------------------------------------------------- */
+const MENU = [
+  {
+    id: 'breakfast', img: 'images/menu-breakfast.jpg',
+    t: { r: 'Завтраки', k: 'Завтрактар' },
+    items: [
+      { r: 'Турецкий завтрак на тарелке', k: 'Табакта түрк таңкы тамагы', p: '600', w: '', d: 'Ассорти турецкого завтрака на одного', dk: 'Бир кишиге түрк таңкы тамагы' },
+      { r: 'Турецкий завтрак на 2 персоны', k: 'Түрк таңкы тамактары (2 кишиге)', p: '1600', w: '', d: '', dk: '' },
+      { r: 'Турецкий завтрак на 4 персоны', k: 'Түрк таңкы тамактары (4 кишиге)', p: '2900', w: '', d: '', dk: '' },
+      { r: 'Менемен', k: 'Менемен', p: '440', w: '250 г', d: 'Яйцо, помидор, красный и зелёный перец', dk: 'Жумуртка, помидор, кызыл-жашыл калемпир' },
+      { r: 'Яйцо с суджуком', k: 'Суджук менен жумуртка', p: '460', w: '250 г', d: 'Яйцо и турецкая колбаса', dk: 'Жумуртка жана түрк колбасасы' },
+      { r: 'Омлет с колбасой', k: 'Колбаса менен омлет', p: '390', w: '240 г', d: 'Яйцо, колбаса, микс салат', dk: 'Жумуртка, колбаса, салат топтому' },
+      { r: 'Омлет с сыром', k: 'Сүр быштак менен омлет', p: '340', w: '240 г', d: 'Яйцо, сыр, микс салат', dk: 'Жумуртка, сыр, көк өсүмдүктөр' },
+      { r: 'Бёрек с сыром', k: 'Бөрек сүр быштак менен', p: '380', w: '220 г', d: 'Хрустящие роллы с турецким сыром', dk: 'Түрк сыр быштак менен бөрек' },
+      { r: 'Сырники', k: 'Сырники', p: '340', w: '270 г', d: 'Крем, гранат, фисташки', dk: 'Крем, анар, мисте' },
+      { r: 'Блины с джемом', k: 'Куймак кыям менен', p: '280', w: '210 г', d: 'Сметана и джем', dk: 'Каймак жана кыям' },
+      { r: 'Блины с творогом', k: 'Куймак быштак менен', p: '280', w: '230 г', d: 'Творог', dk: 'Быштак' },
+      { r: 'Блины с шоколадом', k: 'Куймак шоколад менен', p: '280', w: '220 г', d: 'Шоколад', dk: 'Шоколад' },
+    ],
+  },
+  {
+    id: 'mezze', img: '',
+    t: { r: 'Холодные закуски · мезе', k: 'Муздак жеңил тамактар' },
+    items: [
+      { r: 'Хумус', k: 'Хумус', p: '330', w: '150 г', d: 'Нут, тмин, специи, оливковое масло', dk: 'Кой буурчак, зире, татымалдар, зайтун майы' },
+      { r: 'Мутабаль', k: 'Мутабаль', p: '310', w: '150 г', d: 'Баклажан, тахини, гранат, кедровый орех', dk: 'Баклажан, тахин, анар, кедр жаңгагы' },
+      { r: 'Атом', k: 'Атом', p: '310', w: '150 г', d: 'Айран, баклажан, чеснок', dk: 'Айран, баклажан, сарымсак' },
+      { r: 'Хайдари', k: 'Хайдари', p: '310', w: '150 г', d: 'Айран, чеснок, мята, оливковое масло', dk: 'Айран, сарымсак, жалбыз, зайтун майы' },
+      { r: 'Эзме', k: 'Эзме', p: '310', w: '150 г', d: 'Томаты, огурцы, острый перец, зелень', dk: 'Томат, бадыраң, болгар калемпири, көк' },
+      { r: 'Сюзме', k: 'Сүзмө', p: '290', w: '150 г', d: 'Процеженный йогурт', dk: 'Сүзмө' },
+      { r: 'Соленья', k: 'Туздалган азыктар', p: '310', w: '150 г', d: 'Ассорти солений', dk: 'Туздалган азыктардын ассортиси' },
+      { r: 'Туршу бибер', k: 'Туршу бибер', p: '150', w: '50 г', d: 'Маринованный перец', dk: 'Маринадталган калемпир' },
+      { r: 'Мангал салат', k: 'Мангал салат', p: '330', w: '150 г', d: 'Жареные баклажаны в томатном соусе', dk: 'Томат соусундагы куурулган баклажан' },
+      { r: 'Овощная нарезка', k: 'Тууралган жашылчалар', p: '610', w: '500 г', d: 'Помидор, огурцы, перец, сулугуни', dk: 'Помидор, бадыраң, калемпир, сулугуни' },
+    ],
+  },
+  {
+    id: 'salad', img: 'images/menu-salad.jpg',
+    t: { r: 'Салаты', k: 'Салаттар' },
+    items: [
+      { r: 'Руккола с креветками', k: 'Руккола креветка менен', p: '960', w: '250 г', d: 'Авокадо, черри, кедровые орешки, бальзамик', dk: 'Авокадо, черри, кедр жаңгагы, бальзамик' },
+      { r: 'Буррата с томатами', k: 'Буррата томат менен', p: '960', w: '580 г', d: 'Руккола, орехи, оливковое масло', dk: 'Руккола, жаңгактар, зайтун майы' },
+      { r: 'Салат с жареным сулугуни и виноградом', k: 'Куурулган сулугуни жана жүзүм менен', p: '940', w: '390 г', d: 'Руккола, маракуйя, апельсин, мёд', dk: 'Руккола, маракуйя, апельсин, бал' },
+      { r: 'Салат с козьим сыром', k: 'Эчки сүтүнөн быштак менен салат', p: '940', w: '250 г', d: 'Микс салат, кукуруза, гранат, грецкий орех', dk: 'Микс салат, жүгөрү, анар, грек жаңгагы' },
+      { r: 'Салат «Уста Семга»', k: 'Уста Семга салат', p: '930', w: '250 г', d: 'Сёмга, айсберг, огурцы, апельсин', dk: 'Семга, айсберг салаты, бадыраң, апельсин' },
+      { r: 'Авокадо салат', k: 'Авокадо салат', p: '790', w: '250 г', d: 'Авокадо, вяленые томаты, гранат, кукуруза', dk: 'Авокадо, кургатылган помидор, анар, жүгөрү' },
+      { r: 'Салат с тунцом', k: 'Тон балык менен салат', p: '730', w: '250 г', d: 'Микс салат, тунец, черри, кукуруза', dk: 'Микс салат, тон балык, черри, жүгөрү' },
+      { r: 'Цезарь классический', k: 'Цезарь классикалык', p: '720', w: '250 г', d: 'Куриное филе, айсберг, пармезан, гренки', dk: 'Тооктун эти, айсберг, пармезан, гренки' },
+      { r: 'Хрустящие баклажаны', k: 'Кытырак баклажан', p: '720', w: '390 г', d: 'Баклажан, страчелла, кисло-сладкий соус', dk: 'Баклажан, страчелла, кычкыл-таттуу соус' },
+      { r: 'Греческий салат', k: 'Грек салаты', p: '650', w: '250 г', d: 'Помидор, огурцы, фета, красный лук', dk: 'Помидор, бадыраң, фета, кызыл пияз' },
+      { r: 'Уста салат', k: 'Уста салат', p: '610', w: '250 г', d: 'Помидор, огурцы, орехи, гранат', dk: 'Помидор, бадыраң, жаңгактар, анар' },
+      { r: 'Чобан салат', k: 'Чобан салат', p: '510', w: '250 г', d: 'Помидор, огурцы, перец, лимонный соус', dk: 'Помидор, бадыраң, калемпир, лимон соусу' },
+    ],
+  },
+  {
+    id: 'soup', img: 'images/menu-soup.jpg',
+    t: { r: 'Супы', k: 'Сорполор' },
+    items: [
+      { r: 'Хашлама', k: 'Хашлама', p: '760', w: '815 г', d: 'Бараний бульон, баранина, картошка, морковь', dk: 'Койдун сорпосу, козу, картошка, сабиз' },
+      { r: 'Келле пача', k: 'Келле пача', p: '340 / 440', w: '0.5 / 1 пор', d: '', dk: '' },
+      { r: 'Куриный суп', k: 'Тоок этинен сорпо', p: '260 / 340', w: '0.5 / 1 пор', d: '', dk: '' },
+      { r: 'Чечевичный суп', k: 'Жазмык сорпо', p: '260 / 340', w: '0.5 / 1 пор', d: '', dk: '' },
+    ],
+  },
+  {
+    id: 'kebab', img: 'images/menu-kebab.jpg',
+    t: { r: 'Кебабы', k: 'Кебабдар' },
+    items: [
+      { r: 'Микс кебаб', k: 'Микс кебаб', p: '1190', w: '380 г', d: 'Ассорти мяса, помидор, перец, рис, лаваш', dk: 'Эт түрлөрү, помидор, калемпир, куруч, лаваш' },
+      { r: 'Кузу пирзола', k: 'Кузу пирзола', p: '1120', w: '350 г', d: 'Бараньи отбивные', dk: 'Кой эти кабырга' },
+      { r: 'Фырын бейти', k: 'Фырын бейти', p: '910', w: '350 г', d: 'Баклажаны, мёд, кашар, баранина, перец', dk: 'Баклажан, бал, кашар, кой эти, калемпир' },
+      { r: 'Чоп шиш', k: 'Чоп шиш', p: '890', w: '330 г', d: 'Мясо, чобан салат, красный лук, перец', dk: 'Эт, чобан салаты, кызыл пияз, калемпир' },
+      { r: 'Кузу шиш', k: 'Кузу шиш', p: '870', w: '350 г', d: 'Шашлык из баранины', dk: 'Кой этинен шиш кебаб' },
+      { r: 'Уста кебаб', k: 'Уста кебаб', p: '850', w: '350 г', d: 'Фарш, сулугуни, лаваш, томат, сюзме', dk: 'Фарш, сыр сулугуни, лаваш, томат, сүзмө' },
+      { r: 'Крылышки', k: 'Канаттар', p: '810', w: '350 г', d: 'Куриные крылышки на мангале', dk: 'Мангалда бышкан тооктун канаттары' },
+      { r: 'Бейти кебаб', k: 'Бейти кебаб', p: '810', w: '350 г', d: 'Фарш, лаваш, томат, перец, рис, сюзме', dk: 'Фарш, лаваш, томат, калемпир, куруч, сүзмө' },
+      { r: 'Тавук шиш', k: 'Тавук шиш', p: '790', w: '350 г', d: 'Шашлык из курицы', dk: 'Тоок этинен шиш кебаб' },
+      { r: 'Тавук чоп шиш', k: 'Тавук чоп шиш', p: '790', w: '330 г', d: 'Курица, чобан салат, лук, перец', dk: 'Тоок, чобан салат, пияз, калемпир' },
+      { r: 'Бёбрек шиш', k: 'Бөбрөк шиш', p: '740', w: '350 г', d: 'Почки на мангале', dk: 'Мангалдагы бөбрөк' },
+      { r: 'Адана кебаб', k: 'Адана кебаб', p: '720', w: '350 г', d: 'Острый кебаб', dk: 'Ачуу кебаб' },
+      { r: 'Урфа кебаб', k: 'Урфа кебаб', p: '720', w: '350 г', d: 'Не острый кебаб', dk: 'Ачуу эмес кебаб' },
+      { r: 'Тавук адана', k: 'Тавук адана', p: '720', w: '350 г', d: 'Куриная адана', dk: 'Тоок этинен адана' },
+    ],
+  },
+  {
+    id: 'kofte', img: '',
+    t: { r: 'Котлеты · кёфте', k: 'Котлеттер · кёфте' },
+    items: [
+      { r: 'Кашарлы кёфте', k: 'Кашарлы кёфте', p: '810', w: '350 г', d: 'Турецкие котлеты с сыром на гриле', dk: 'Грилде бышкан сыр кошулган түрк котлети' },
+      { r: 'Уста кёфте', k: 'Уста кёфте', p: '810', w: '350 г', d: 'Котлеты из ягнёнка и мраморной говядины', dk: 'Козу эти жана уй этинен котлет' },
+      { r: 'Касап кёфте', k: 'Касап кёфте', p: '780', w: '350 г', d: 'Баранина, специи, рис', dk: 'Кой эти, татымалдар, куруч' },
+      { r: 'Искендер кёфте', k: 'Искендер кёфте', p: '780', w: '350 г', d: 'Котлеты, лепёшка, томатный соус, сюзме', dk: 'Кёфте, токоч, томат соус, сүзмө' },
+    ],
+  },
+  {
+    id: 'steak', img: 'images/menu-steak.jpg',
+    t: { r: 'Стейки', k: 'Стейктер' },
+    items: [
+      { r: 'Томагавк', k: 'Томагавк', p: '2900', w: '900 г', d: 'Сочный стейк, соусы', dk: 'Ширелүү стейк, соустар' },
+      { r: 'Рибай стейк', k: 'Рибай стейк', p: '1850', w: '350 г', d: 'Мраморная говядина, овощи, соус', dk: 'Мрамор уй этинен стейк, жашылчалар, соус' },
+      { r: 'Даллас', k: 'Даллас', p: '1790', w: '450 г', d: 'Стейк из мраморной говядины, овощи, соус', dk: 'Мрамор уй этинен ширелүү стейк, жашылча, соус' },
+      { r: 'Ти-бон', k: 'Ти-бон', p: '1760', w: '450 г', d: 'Говяжий стейк на косточке, овощи, соус', dk: 'Сөөктүү уй этинен стейк, жашылча, соус' },
+      { r: 'Локум стейк', k: 'Локум стейк', p: '1690', w: '300 г', d: 'Нежный говяжий стейк, картофельное пюре', dk: 'Жумшак уй этинен стейк, картошка пюреси' },
+    ],
+  },
+  {
+    id: 'fish', img: '',
+    t: { r: 'Рыба на гриле', k: 'Грилде бышкан балык' },
+    items: [
+      { r: 'Сёмга на гриле', k: 'Семга балыгы', p: '1670', w: '610 г', d: 'Помидоры черри, гранат, специи', dk: 'Черри помидору, анар, татымалдар' },
+      { r: 'Сёмга-шишкебек', k: 'Семга этинен шишкебек', p: '940', w: '370 г', d: 'Сёмга, микс салат, черри', dk: 'Семга, салат аралашмасы, черри' },
+      { r: 'Сибас на гриле', k: 'Сибас балыгы', p: '1320', w: '610 г', d: 'Помидоры черри, гранат, специи', dk: 'Черри помидору, анар, татымалдар' },
+    ],
+  },
+  {
+    id: 'doner', img: 'images/menu-doner.jpg',
+    t: { r: 'Донер', k: 'Донер' },
+    items: [
+      { r: 'Чекертме Искендер', k: 'Чекертме Искендер', p: '940', w: '310 г', d: 'Картофель пай, мясо, перец, томатный соус, масло', dk: 'Картошка пан, эт, калемпир, томат соус, каймак майы' },
+      { r: 'Бейти донер', k: 'Бейти донер', p: '910', w: '250 г', d: 'Донер, лаваш, томат, перец, рис, сюзме', dk: 'Донер, лаваш, томат, калемпир, куруч, сүзмө' },
+      { r: 'Искендер', k: 'Искендер', p: '790 / 920', w: '150 / 180 г', d: 'Донер, лепёшка, томатный соус, сюзме', dk: 'Донер, токоч, томат соус, сүзмө' },
+      { r: 'Эт соте', k: 'Эт соте', p: '790', w: '400 г', d: 'Баранина, перец, чеснок, помидоры, сыр', dk: 'Кой эти, калемпир, сарымсак, помидор, сыр' },
+      { r: 'Донер с рисом', k: 'Донер куруч менен', p: '780 / 910', w: '150 / 180 г', d: 'Донер, лаваш, картофель по-деревенски, соус', dk: 'Донер, лаваш, куурулган картошка, соус' },
+    ],
+  },
+  {
+    id: 'burger', img: 'images/menu-burger.jpg',
+    t: { r: 'Бургеры и дурум', k: 'Бургерлер жана дурум' },
+    items: [
+      { r: 'Уста Шеф Бургер', k: 'Уста Шеф Бургер', p: '810', w: '300 г', d: 'Копчёная говядина, чеддер, жареный лук, шеф-соус', dk: 'Копчёный уй эти, чеддер, куурулган пияз, шеф соус' },
+      { r: 'Адана дурум', k: 'Адана дурум', p: '710', w: '', d: 'Острый дурум с фри', dk: 'Фри менен ачуу дурум' },
+      { r: 'Чизбургер с курицей', k: 'Чизбургер ток эти менен', p: '670', w: '300 г', d: 'Куриная котлета, чеддер, овощи', dk: 'Тоок котлет, чеддер сыры, жашылча' },
+      { r: 'Чизбургер с телятиной', k: 'Чизбургер торпок эти менен', p: '670', w: '300 г', d: 'Котлета из телятины, чеддер, овощи', dk: 'Торпок эт котлет, чеддер сыры, жашылча' },
+      { r: 'Бургер с курицей', k: 'Бургер ток эти менен', p: '650', w: '300 г', d: 'Куриная котлета, овощи, соус, фри', dk: 'Тоок котлет, жашылча, соус, фри' },
+      { r: 'Бургер с телятиной', k: 'Бургер торпок эти менен', p: '650', w: '300 г', d: 'Котлета из телятины, овощи, соус', dk: 'Торпок эт котлет, жашылча, соус' },
+      { r: 'Мини бургер', k: 'Мини бургер', p: '650', w: '300 г', d: 'Говядина, курица, донер, фри', dk: 'Уй эти, тоок, донер эти, фри' },
+      { r: 'Хот-дог', k: 'Хот-дог', p: '650', w: '320 г', d: 'Сосиска «Мурас», омлет, соус, фри', dk: 'Сосиска «Мурас», омлет, соус, фри' },
+      { r: 'Донер бургер', k: 'Донер бургер', p: '590', w: '300 г', d: 'Донер, помидор, чеддер, соус', dk: 'Донер, помидор, чеддер сыры, соус' },
+      { r: 'Лаваш донер', k: 'Лаваш донер', p: '570', w: '300 г', d: 'Донер, лаваш, лук, картофель фри, соус', dk: 'Донер, лаваш, пияз, куурулган картошка, соус' },
+      { r: 'Томбик донер', k: 'Томбик донер', p: '570', w: '300 г', d: 'Донер, булочка, картофель фри, соус', dk: 'Донер, булочка, куурулган картошка, соус' },
+    ],
+  },
+  {
+    id: 'pizza', img: 'images/menu-pizza.jpg',
+    t: { r: 'Пиццы', k: 'Пиццалар' },
+    items: [
+      { r: 'Пепперони', k: 'Пепперони', p: '790', w: '480 г', d: 'Тесто, колбаса', dk: 'Камыр, колбаса' },
+      { r: 'Уста пицца', k: 'Уста пицца', p: '790', w: '480 г', d: 'Сыр, тесто, черри', dk: 'Сыр быштак, камыр, черри' },
+      { r: 'Пицца с сосисками', k: 'Сосиска менен пицца', p: '790', w: '480 г', d: 'Сосиски, сыр, соус для пиццы', dk: 'Сосиска, сыр, пицца үчүн соус' },
+      { r: 'Пицца куриная', k: 'Тоок этинен пицца', p: '740', w: '480 г', d: 'Курица, сыр, тесто', dk: 'Тоок эти, сыр быштак, камыр' },
+      { r: 'Маргарита', k: 'Маргарита', p: '710', w: '480 г', d: 'Тесто, сыр, зелень', dk: 'Камыр, сыр, көк чөптөр' },
+    ],
+  },
+  {
+    id: 'bakery', img: 'images/menu-bakery.jpg',
+    t: { r: 'Выпечка · пиде', k: 'Токоч түрлөрү' },
+    items: [
+      { r: 'Пиде с мясом', k: 'Пиде эт менен', p: '690', w: '270 г', d: 'Рубленое мясо на воздушном тесте', dk: 'Жумшак камырдагы майда тууралган эт' },
+      { r: 'Пиде ассорти', k: 'Пиде ассорти', p: '690', w: '280 г', d: 'Мясо, фарш, сыр на воздушном тесте', dk: 'Эт, фарш, жумшак камырдагы сыр быштак' },
+      { r: 'Пиде с фаршем', k: 'Пиде фарш менен', p: '610', w: '270 г', d: 'Говяжий фарш на воздушном тесте', dk: 'Жумшак камырдагы уйдун фаршы' },
+      { r: 'Пиде с сыром', k: 'Пиде сыр быштак менен', p: '590', w: '250 г', d: 'Турецкий сыр на воздушном тесте', dk: 'Жумшак камырдагы түрк сыр быштак' },
+      { r: 'Лахмаджун', k: 'Лахмаджун', p: '370 / 540', w: '180 / 260 г', d: 'Тонкое тесто с телятиной, бараниной и зеленью', dk: 'Жука камыр, торпок эт, кой эти жана көк' },
+      { r: 'Лаваш', k: 'Лаваш', p: '210', w: '180 г', d: 'Раздувное тесто', dk: 'Көпкөк камыр' },
+    ],
+  },
+  {
+    id: 'sides', img: '',
+    t: { r: 'Гарниры', k: 'Гарнирлер' },
+    items: [
+      { r: 'Овощи на гриле', k: 'Грилде бышкан жашылчалар', p: '310', w: '250 г', d: '', dk: '' },
+      { r: 'Фри', k: 'Фри', p: '260', w: '180 г', d: 'Картофель со специями', dk: 'Татымалдар менен картошка' },
+      { r: 'Рис', k: 'Куруч', p: '210', w: '200 г', d: 'Рис, вермишель, растительное масло', dk: 'Куруч, вермишель, өсүмдүк майы' },
+    ],
+  },
+  {
+    id: 'dessert', img: 'images/menu-dessert.jpg',
+    t: { r: 'Десерты', k: 'Десерттер' },
+    items: [
+      { r: 'Фруктовая нарезка', k: 'Фруктовая нарезка', p: '2100', w: '1 кг', d: 'Сезонные фрукты (возможны изменения)', dk: 'Сезондук жемиштер (өзгөрүшү мүмкүн)' },
+      { r: 'Молочная пахлава', k: 'Сүттүү пахлава', p: '430', w: '150 г', d: 'Молоко, шоколад, тонкое тесто', dk: 'Сүт, шоколад, жука камыр' },
+      { r: 'Хауч', k: 'Хауч', p: '390', w: '120 г', d: 'Тонкое тесто, мороженое, фисташки', dk: 'Жука камыр, балмуз, мисте' },
+      { r: 'Бюль-Бюль', k: 'Бюль-Бюль', p: '340', w: '140 г', d: 'Пахлава с фисташками', dk: 'Мисте менен пахлава' },
+    ],
+  },
+  {
+    // Drinks are NOT on the screenshots — Turkish standards added per brief.
+    // Prices intentionally «—»: do not invent. Client to fill in.
+    id: 'drinks', img: '',
+    t: { r: 'Напитки', k: 'Суусундуктар' },
+    note: 'menu.drinksNote',
+    items: [
+      { r: 'Турецкий чай', k: 'Түрк чайы', p: '', w: '', d: '', dk: '' },
+      { r: 'Турецкий кофе', k: 'Түрк кофеси', p: '', w: '', d: '', dk: '' },
+      { r: 'Салеп', k: 'Салеп', p: '', w: '', d: '', dk: '' },
+      { r: 'Айран', k: 'Айран', p: '', w: '', d: '', dk: '' },
+      { r: 'Шалгам', k: 'Шалгам', p: '', w: '', d: '', dk: '' },
+      { r: 'Домашний лимонад', k: 'Үй лимонады', p: '', w: '', d: '', dk: '' },
+      { r: 'Свежевыжатый сок', k: 'Жаңы сыгылган ширелер', p: '', w: '', d: '', dk: '' },
+      { r: 'Эспрессо', k: 'Эспрессо', p: '', w: '', d: '', dk: '' },
+      { r: 'Капучино', k: 'Капучино', p: '', w: '', d: '', dk: '' },
+      { r: 'Латте', k: 'Латте', p: '', w: '', d: '', dk: '' },
+    ],
+  },
+];
+
+/* -------------------------------------------------------------------------
+   3) STATE + helpers
+   ------------------------------------------------------------------------- */
+const WA_NUMBER = '996503531212';
+let lang = localStorage.getItem('efendi_lang') || 'ru';
+const t = (key) => (I18N[lang] && I18N[lang][key]) || (I18N.ru[key]) || key;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Category ids surfaced as photo highlights in the landing-page menu teaser.
+const HIGHLIGHTS = ['breakfast', 'kebab', 'steak', 'dessert'];
+// First numeric price in a category — used for "от N сом" on teaser cards.
+const minPrice = (cat) => Math.min(...cat.items
+  .map((it) => parseInt(String(it.p).replace(/\D.*$/, ''), 10))
+  .filter((n) => !isNaN(n)));
+
+/* -------------------------------------------------------------------------
+   LOGO — inline SVG wordmark "Efendi" (Playfair) with a minimalist Turkish
+   çay-glass accent. Crisp at any size, recolors via CSS variables.
+   // The client can later supply an official hi-res logo to swap in here.
+   ------------------------------------------------------------------------- */
+const GLASS = (cls) => `
+  <g class="${cls}" fill="none" stroke="currentColor" stroke-width="2.2"
+     stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16,9 q-2,-2 0,-4 q2,-2 0,-4" opacity="0.85"/>
+    <path d="M21,9 q-2,-2 0,-4 q2,-2 0,-4" opacity="0.85"/>
+    <path d="M26,9 q-2,-2 0,-4 q2,-2 0,-4" opacity="0.85"/>
+    <path d="M9,13 C10,29 15,35 19,37 L19,45 C15,46 14,47 14,49 L30,49
+             C30,47 29,46 25,45 L25,37 C29,35 34,29 35,13 Z"
+          fill="currentColor" fill-opacity="0.12"/>
+    <path d="M12,52 H32"/>
+  </g>`;
+
+function logoMarkup(variant) {
+  if (variant === 'mark') {
+    return `<svg viewBox="0 0 44 56" role="img" aria-label="Efendi" class="logo logo--mark">
+      ${GLASS('logo__glass')}</svg>`;
+  }
+  if (variant === 'hero') {
+    return `<svg viewBox="0 0 360 230" role="img" aria-label="Efendi Turkish Cafe" class="logo logo--hero">
+      <g transform="translate(158,8) scale(1.05)">${GLASS('logo__glass')}</g>
+      <text x="180" y="158" text-anchor="middle" class="logo__word">Efendi</text>
+      <text x="180" y="196" text-anchor="middle" class="logo__sub">TURKISH CAFE</text>
+    </svg>`;
+  }
+  // 'lockup' (default) — glass beside the wordmark, for nav + footer
+  return `<svg viewBox="0 0 210 56" role="img" aria-label="Efendi Turkish Cafe" class="logo logo--lockup">
+    <g transform="translate(2,2)">${GLASS('logo__glass')}</g>
+    <text x="58" y="40" class="logo__word">Efendi</text>
+  </svg>`;
+}
+
+function injectLogos() {
+  document.querySelectorAll('[data-logo]').forEach((el) => {
+    el.innerHTML = logoMarkup(el.getAttribute('data-logo'));
+  });
+}
+
+/* -------------------------------------------------------------------------
+   4) Apply language to all static [data-i18n] nodes + placeholders + meta
+   ------------------------------------------------------------------------- */
+function applyLang(next) {
+  lang = next;
+  localStorage.setItem('efendi_lang', lang);
+  document.documentElement.lang = lang === 'kg' ? 'ky' : 'ru';
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+    el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
+  });
+
+  // <title> (per page) + meta description
+  document.title = t(document.body.dataset.page === 'menu' ? 'meta.titleMenu' : 'meta.title');
+  const md = document.querySelector('meta[name="description"]');
+  if (md) md.setAttribute('content', t('meta.desc'));
+
+  // toggle button active state
+  document.querySelectorAll('.lang-btn').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.lang === lang);
+    b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  });
+
+  renderMenu();
+  renderTeaser();
+}
+
+/* -------------------------------------------------------------------------
+   4b) Render landing-page menu teaser (a few photo highlights -> menu.html)
+   ------------------------------------------------------------------------- */
+function renderTeaser() {
+  const wrap = document.getElementById('menuTeaser');
+  if (!wrap) return;
+  const ln = lang === 'kg' ? 'k' : 'r';
+  wrap.innerHTML = HIGHLIGHTS.map((id) => {
+    const c = MENU.find((m) => m.id === id);
+    if (!c) return '';
+    const from = lang === 'kg' ? `${minPrice(c)} сомдон` : `${t('teaser.from')} ${minPrice(c)} сом`;
+    return `<a class="tcard" href="menu.html#cat-${c.id}">
+        <span class="tcard__img"><img src="${c.img}" alt="${esc(c.t[ln])}" loading="lazy" width="700" height="300"></span>
+        <span class="tcard__body">
+          <span class="tcard__title">${esc(c.t[ln])}</span>
+          <span class="tcard__from">${esc(from)}</span>
+        </span>
+      </a>`;
+  }).join('');
+  observeReveals();
+}
+
+/* -------------------------------------------------------------------------
+   5) Render full menu (category nav chips + category blocks) — menu.html
+   ------------------------------------------------------------------------- */
+function renderMenu() {
+  const nav = document.getElementById('menuNav');
+  const root = document.getElementById('menuRoot');
+  if (!nav || !root) return;
+
+  const ln = lang === 'kg' ? 'k' : 'r'; // MENU strings key for the active language
+
+  nav.innerHTML = MENU.map((c) =>
+    `<a class="chip" href="#cat-${c.id}">${esc(c.t[ln])}</a>`
+  ).join('');
+
+  root.innerHTML = MENU.map((c) => {
+    const hero = c.img
+      ? `<div class="cat__hero">
+           <img src="${c.img}" alt="${esc(c.t[ln])}" loading="lazy" width="700" height="300">
+         </div>`
+      : '';
+    const note = c.note ? `<p class="cat__note">${esc(t(c.note))}</p>` : '';
+    const rows = c.items.map((it) => {
+      const name = esc(it[ln]);
+      const desc = (lang === 'kg' ? it.dk : it.d) || '';
+      const w = it.w ? `<span class="dish__w">${esc(it.w)}</span>` : '';
+      const price = it.p ? `${esc(it.p)} <span class="dish__cur">сом</span>` : '—';
+      return `<li class="dish">
+          <div class="dish__main">
+            <span class="dish__name">${name}</span>
+            ${desc ? `<span class="dish__desc">${esc(desc)}</span>` : ''}
+          </div>
+          <div class="dish__meta">${w}<span class="dish__price">${price}</span></div>
+        </li>`;
+    }).join('');
+
+    return `<article class="cat reveal" id="cat-${c.id}">
+        <h3 class="cat__title">${esc(c.t[ln])}</h3>
+        ${hero}
+        ${note}
+        <ul class="dish-list">${rows}</ul>
+      </article>`;
+  }).join('');
+
+  observeReveals();
+}
+
+/* -------------------------------------------------------------------------
+   6) Booking form -> WhatsApp deep link (no backend)
+   ------------------------------------------------------------------------- */
+function initBooking() {
+  const form = document.getElementById('bookingForm');
+  if (!form) return;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = (id) => (document.getElementById(id).value || '').trim();
+    const name = v('bk-name'), phone = v('bk-phone'), date = v('bk-date'),
+          time = v('bk-time'), guests = v('bk-guests'), comment = v('bk-comment');
+
+    const L = {
+      ru: { hi: 'Здравствуйте! Хочу забронировать стол в Efendi.', name: 'Имя', phone: 'Телефон', date: 'Дата', time: 'Время', guests: 'Гостей', comment: 'Комментарий' },
+      kg: { hi: 'Салам! Efendi кафесинен стол брондогум келет.', name: 'Аты', phone: 'Телефон', date: 'Күнү', time: 'Убактысы', guests: 'Конок саны', comment: 'Комментарий' },
+    }[lang];
+
+    let msg = L.hi + '\n';
+    if (name) msg += `\n${L.name}: ${name}`;
+    if (phone) msg += `\n${L.phone}: ${phone}`;
+    if (date) msg += `\n${L.date}: ${date}`;
+    if (time) msg += `\n${L.time}: ${time}`;
+    if (guests) msg += `\n${L.guests}: ${guests}`;
+    if (comment) msg += `\n${L.comment}: ${comment}`;
+
+    window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  });
+}
+
+/* -------------------------------------------------------------------------
+   7) Gallery lightbox (vanilla)
+   ------------------------------------------------------------------------- */
+function initLightbox() {
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightboxImg');
+  if (!lb || !lbImg) return;
+
+  document.querySelectorAll('[data-lightbox]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const src = el.getAttribute('data-lightbox');
+      if (!src) return; // placeholder blocks have no real image yet
+      lbImg.src = src;
+      lb.classList.add('is-open');
+      lb.setAttribute('aria-hidden', 'false');
+    });
+  });
+  const close = () => { lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true'); lbImg.src = ''; };
+  lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lightbox__close')) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+}
+
+/* -------------------------------------------------------------------------
+   8) Mobile nav toggle
+   ------------------------------------------------------------------------- */
+function initNav() {
+  const btn = document.getElementById('navToggle');
+  const menu = document.getElementById('navMenu');
+  if (!btn || !menu) return;
+  const setOpen = (open) => {
+    menu.classList.toggle('is-open', open);
+    btn.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  };
+  btn.addEventListener('click', () => setOpen(!menu.classList.contains('is-open')));
+  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+}
+
+/* -------------------------------------------------------------------------
+   9) Fade-in on scroll (soft reveal, no heavy animation)
+   ------------------------------------------------------------------------- */
+let revealObserver;
+function observeReveals() {
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
+    return;
+  }
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) { en.target.classList.add('is-visible'); revealObserver.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+  }
+  document.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => revealObserver.observe(el));
+}
+
+/* -------------------------------------------------------------------------
+   10) Boot
+   ------------------------------------------------------------------------- */
+document.addEventListener('DOMContentLoaded', () => {
+  injectLogos();
+  document.querySelectorAll('.lang-btn').forEach((b) =>
+    b.addEventListener('click', () => applyLang(b.dataset.lang))
+  );
+  applyLang(lang);
+  initBooking();
+  initLightbox();
+  initNav();
+  observeReveals();
+  // set min date on booking date field to today
+  const d = document.getElementById('bk-date');
+  if (d) d.min = new Date().toISOString().split('T')[0];
+});

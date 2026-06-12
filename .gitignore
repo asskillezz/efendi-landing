@@ -1,0 +1,11 @@
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local tooling (Claude Code preview config, scratch)
+.claude/
+*.log
+
+# Dependencies (none used, but just in case)
+node_modules/
