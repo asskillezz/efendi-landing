@@ -9,9 +9,35 @@ goal is to convert a profile visitor into a **booking / call / visit**.
 
 ## Stack
 - Plain **HTML + CSS + vanilla JS**. No frameworks, no jQuery/Bootstrap, no build step.
-- Files: `index.html` (landing), `menu.html` (full menu), `styles.css`, `script.js` (+ `images/`).
+- Files: `index.html` (landing), `menu.html` (full menu), `styles.css`, `script.js`,
+  `config.js` (Supabase keys, gitignored) + `config.example.js` (template) (+ `images/`).
+- One external runtime dependency beyond Google Fonts: **supabase-js v2** via CDN.
 - Deploy: Netlify drag-and-drop of the project folder.
 - **Mobile-first** — ~90% of traffic comes from Instagram on phones.
+
+## Data source (Supabase — read-only) + config
+The menu and venue info are read **live from the Venue Admin Supabase DB** on each page
+load; owners edit content in the admin panel and this site just displays it. **This site
+never writes** (anon key + RLS, read-only).
+- Project: `https://zvsxrfhmfjkbkwcgtbrk.supabase.co` · venue slug `efendi`
+  (venue_id `982eebde-a430-4464-9eda-93a5a7d81107`).
+- **Config:** `config.js` is **committed and deployed** (Netlify builds from Git with no
+  build step, so a gitignored config would leave production stuck on fallback). It holds the
+  **anon/publishable** key, which is public by design — supabase-js ships it to every
+  browser anyway, and RLS (read-only) is the real boundary, so committing it is safe.
+  `config.example.js` keeps the `PASTE_ANON_KEY_HERE` placeholder as documentation.
+  **NEVER commit a service-role key or any private secret** — only the public anon key.
+- **Fallback:** if `config.js` is missing/placeholder, supabase-js fails to load, or the
+  fetch errors, the site renders from the built-in `MENU` object and logs a `console.warn`
+  — it never shows an empty menu. Data flows through one normalized shape
+  (`state.cats`) so DB and fallback render identically.
+- **Venue fields** (`[data-venue=...]` in `index.html`): address, phone, instagram are
+  filled from the `venues` row when present, else the HTML stays as fallback. WhatsApp /
+  booking links always use the `WA_NUMBER` constant (never the DB) so they can't break.
+- **working_hours** (jsonb): NOT parsed in v1 — static "10:00 — 22:00" text. Hook marked in
+  `applyVenueInfo()` / `[data-venue="hours"]` for later once the JSON shape is confirmed.
+- **Brand colors from DB**: `applyVenueTheme()` exists but is **OFF** (not called). Current
+  CSS palette is intentional; only enable after confirming DB colors match `#6B1F2A`/`#C9962E`.
 
 ## Brand
 
@@ -71,9 +97,10 @@ Russian (default) + Kyrgyz. Toggle in the header (RU / KG). Kyrgyz is delivered 
 3. **Trust strip** — "Готовим при вас", "Всё свежее", "Завтраки до 14:00".
 4. **About** — short, open kitchen + Turkish traditions (+ interior placeholder).
 5. **Turkish breakfast до 14:00** — highlighted offer block (+ breakfast placeholder).
-6. **Menu teaser** — 4 photo highlight cards (Завтраки/Кебабы/Стейки/Десерты) +
-   prominent "Смотреть всё меню" button → `menu.html`. The full 108-item menu lives
-   on its **own page** (`menu.html`) so it doesn't bury the booking form / contacts.
+6. **Menu teaser** — 4 dish cards (one each from Завтраки/Кебабы/Стейки/Десерты, photo-first)
+   pulled from the **same Supabase data** + prominent "Смотреть всё меню" button → `menu.html`.
+   The full 108-item menu lives on its **own page** (`menu.html`, card grid) so it doesn't
+   bury the booking form / contacts.
 7. **Gallery / Atmosphere** — 6 placeholder tiles, lightbox-ready.
 8. **VIP-кабинка** — short block (+ VIP placeholder).
 9. **Booking** — form (Имя, Телефон, Дата, Время, Кол-во гостей, Комментарий) →
@@ -94,12 +121,22 @@ Russian (default) + Kyrgyz. Toggle in the header (RU / KG). Kyrgyz is delivered 
   hi-res dish/interior/VIP photos to upgrade.
 
 ## Menu data
-`MENU` array in `script.js` — ~95 dishes across 15 categories, read verbatim from the
-`15 апреля` story menu. Prices in сом. Rendered on **`menu.html`** by `renderMenu()`
-(sticky category chips + text list per category, one cropped hero photo per major
-section). The landing teaser is rendered by `renderTeaser()` from the `HIGHLIGHTS` list.
-**Drinks** are not on the screenshots: Turkish standards added with price `—` (do not
-invent). Verify prices/composition with the client before publishing.
+Primary source is **Supabase** (see "Data source" above). The hardcoded `MENU` array in
+`script.js` (~108 dishes / 15 categories from the `15 апреля` story menu) is kept **only as
+the offline fallback** — do not treat it as the source of truth anymore; edits happen in
+the admin panel. Both paths normalize to `state.cats`.
+- **`menu.html`** — `renderMenu()` builds sticky category chips + a responsive **card grid**
+  per category (1-up phone / 2-up tablet / 3-up desktop / 4-up ≥1600). Each `.mcard` =
+  fixed 4:3 media area (real `photo_url` or a muted gold çay-glass placeholder) + name +
+  weight + price. Card photos open in the lightbox.
+- **Landing teaser** — `renderTeaser()` shows 4 dish cards, one per `TEASER_CATEGORIES`
+  (Завтраки/Кебабы/Стейки/Десерты), each preferring that category's **first item with a
+  photo** so admin photo uploads flow through automatically; links to the category on
+  `menu.html`. No separate hardcoded teaser images.
+- **Price** is number | range-string (`"340 / 440"`) | **null**. Null renders
+  **"Цена по запросу" / "Баасы суроо боюнча"** (never "0 сом"). The 10 drinks are null.
+- **RU/KG**: cards read `name`/`description` vs `name_ky`/`description_ky`; a missing KG
+  value falls back to the RU value.
 
 ## Booking form
 Fields: Имя, Телефон, Дата, Время, Кол-во гостей, Комментарий. Neutral gray placeholders

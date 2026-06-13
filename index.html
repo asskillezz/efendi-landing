@@ -222,14 +222,17 @@
         <div class="contacts__info">
           <h2 class="section__title" data-i18n="contacts.title">Контакты и локация</h2>
           <dl class="contacts__list">
+            <!-- data-venue fields are filled from the venues table when available;
+                 the text below is the fallback if the DB is empty/unreachable. -->
             <dt data-i18n="contacts.addrLabel">Адрес</dt>
-            <dd data-i18n="contacts.addr">ТРЦ Дордой Плаза, 4 этаж, ул. Ибраимова 115, Бишкек</dd>
+            <dd data-i18n="contacts.addr" data-venue="address">ТРЦ Дордой Плаза, 4 этаж, ул. Ибраимова 115, Бишкек</dd>
             <dt data-i18n="contacts.hoursLabel">Часы работы</dt>
-            <dd data-i18n="contacts.hours">Ежедневно 10:00 — 22:00</dd>
+            <!-- working_hours (jsonb) not parsed in v1 — static text via i18n. Future hook: data-venue="hours". -->
+            <dd data-i18n="contacts.hours" data-venue="hours">Ежедневно 10:00 — 22:00</dd>
             <dt data-i18n="contacts.phoneLabel">Телефон / WhatsApp</dt>
-            <dd><a href="tel:+996503531212">+996 503 53 12 12</a></dd>
+            <dd><a href="tel:+996503531212" data-venue="phone">+996 503 53 12 12</a></dd>
             <dt data-i18n="contacts.instaLabel">Instagram</dt>
-            <dd><a href="https://instagram.com/efendi_kg" target="_blank" rel="noopener">@efendi_kg</a></dd>
+            <dd><a href="https://instagram.com/efendi_kg" target="_blank" rel="noopener" data-venue="instagram">@efendi_kg</a></dd>
           </dl>
           <div class="contacts__btns">
             <a class="btn btn--ghost" href="https://2gis.kg/bishkek/search/Дордой Плаза" target="_blank" rel="noopener" data-i18n="contacts.gis">Открыть в 2GIS</a>
@@ -256,9 +259,9 @@
       </a>
       <p class="footer__tag" data-i18n="footer.tag">Турецкая кухня в Бишкеке</p>
       <div class="footer__links">
-        <a href="https://instagram.com/efendi_kg" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://instagram.com/efendi_kg" target="_blank" rel="noopener" data-venue="instagram-href">Instagram</a>
         <a href="https://wa.me/996503531212" target="_blank" rel="noopener">WhatsApp</a>
-        <a href="tel:+996503531212">+996 503 53 12 12</a>
+        <a href="tel:+996503531212" data-venue="phone">+996 503 53 12 12</a>
       </div>
       <p class="footer__rights" data-i18n="footer.rights">© 2026 Efendi Turkish Cafe.</p>
     </div>
@@ -270,6 +273,11 @@
     <img class="lightbox__img" id="lightboxImg" src="" alt="" />
   </div>
 
+  <!-- Supabase JS (CDN, no build step). Exposes window.supabase.createClient.
+       config.js holds the project URL + anon key (gitignored; see config.example.js).
+       If either is missing, script.js falls back to the built-in MENU. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

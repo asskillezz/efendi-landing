@@ -51,6 +51,8 @@ const I18N = {
     'menu.bookCta': 'Забронировать стол',
     'menu.drinksNote': 'Цены на напитки уточняйте у официанта.',
     'menu.photoNote': 'Фото блюд — пример подачи.',
+    'menu.loading': 'Загрузка меню…',
+    'price.onRequest': 'Цена по запросу',
     'teaser.from': 'от',
 
     'gallery.title': 'Атмосфера',
@@ -132,6 +134,8 @@ const I18N = {
     'menu.bookCta': 'Стол брондоо',
     'menu.drinksNote': 'Суусундуктардын баасын официанттан сураңыз.',
     'menu.photoNote': 'Тамактардын сүрөтү — берүүнүн үлгүсү.',
+    'menu.loading': 'Меню жүктөлүүдө…',
+    'price.onRequest': 'Баасы суроо боюнча',
     'teaser.from': 'баштап',
 
     'gallery.title': 'Атмосфера',
@@ -395,12 +399,160 @@ let lang = localStorage.getItem('efendi_lang') || 'ru';
 const t = (key) => (I18N[lang] && I18N[lang][key]) || (I18N.ru[key]) || key;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Category ids surfaced as photo highlights in the landing-page menu teaser.
-const HIGHLIGHTS = ['breakfast', 'kebab', 'steak', 'dessert'];
-// First numeric price in a category — used for "от N сом" on teaser cards.
-const minPrice = (cat) => Math.min(...cat.items
-  .map((it) => parseInt(String(it.p).replace(/\D.*$/, ''), 10))
-  .filter((n) => !isNaN(n)));
+/* -------------------------------------------------------------------------
+   2b) DATA LAYER — read venue + menu from Supabase, fall back to MENU.
+
+   Normalized shape used by all render functions (same for DB and fallback):
+     state.cats = [{ id, name, name_ky, img, items: [
+       { id, name, name_ky, desc, desc_ky, weight, price, photo } ] }]
+   `price` is a number, a range-string ("340 / 440"), or null (=> «по запросу»).
+   ------------------------------------------------------------------------- */
+const state = { venue: null, cats: [], source: 'loading' };
+
+// Russian category names that lead the landing teaser (matched against DB names).
+// Each teaser card prefers the category's first item that HAS a photo, so when an
+// owner uploads a dish photo in the admin panel the teaser updates automatically.
+const TEASER_CATEGORIES = ['Завтраки', 'Кебабы', 'Стейки', 'Десерты'];
+const TEASER_COUNT = 4;
+
+const pickName = (it) => (lang === 'kg' ? (it.name_ky || it.name) : it.name) || '';
+const pickDesc = (it) => (lang === 'kg' ? (it.desc_ky || it.desc) : it.desc) || '';
+const pickCat  = (c)  => (lang === 'kg' ? (c.name_ky || c.name) : c.name) || '';
+
+// Price cell HTML. null/'' => "Цена по запросу" / "Баасы суроо боюнча".
+function priceHTML(price) {
+  if (price === null || price === undefined || price === '') {
+    return `<span class="mcard__price mcard__price--req">${esc(t('price.onRequest'))}</span>`;
+  }
+  return `<span class="mcard__price">${esc(String(price))} <span class="mcard__cur">сом</span></span>`;
+}
+
+// Map a Supabase venues row (with nested categories/items) to state.cats.
+function normalizeFromDB(v) {
+  return (v.menu_categories || [])
+    .slice()
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .map((c) => ({
+      id: 'cat-' + c.id, name: c.name, name_ky: c.name_ky, img: null,
+      items: (c.menu_items || [])
+        .filter((i) => i.is_available !== false)
+        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+        .map((i) => ({
+          id: i.id, name: i.name, name_ky: i.name_ky,
+          desc: i.description || null, desc_ky: i.description_ky || null,
+          weight: i.weight || null,
+          price: (i.price === null || i.price === undefined) ? null : i.price,
+          photo: i.photo_url || null,
+        })),
+    }))
+    .filter((c) => c.items.length > 0);
+}
+
+// Built-in MENU -> same shape. Keeps the cropped category image as a photo
+// source so the teaser still shows real imagery when running offline.
+function normalizeFromMENU() {
+  const num = (p) => (p === '' || p == null) ? null : (/^\d+$/.test(p) ? Number(p) : p);
+  return MENU.map((c) => ({
+    id: 'cat-' + c.id, name: c.t.r, name_ky: c.t.k, img: c.img || null,
+    items: c.items.map((it) => ({
+      id: null, name: it.r, name_ky: it.k,
+      desc: it.d || null, desc_ky: it.dk || null,
+      weight: it.w || null, price: num(it.p), photo: null,
+    })),
+  }));
+}
+
+function useFallback(reason) {
+  console.warn('[Efendi] Menu fallback (built-in MENU): ' + reason);
+  state.cats = normalizeFromMENU();
+  state.source = 'fallback';
+  render();
+}
+
+async function loadData() {
+  showLoading();
+  const cfg = window.EFENDI_CONFIG || {};
+  const hasKey = cfg.SUPABASE_ANON_KEY && cfg.SUPABASE_ANON_KEY !== 'PASTE_ANON_KEY_HERE';
+  const hasLib = window.supabase && typeof window.supabase.createClient === 'function';
+  if (!cfg.SUPABASE_URL || !hasKey) return useFallback('config.js missing URL/anon key');
+  if (!hasLib) return useFallback('supabase-js library not loaded');
+
+  try {
+    const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    const { data, error } = await db
+      .from('venues')
+      .select(
+        'id,name,slug,logo_url,primary_color,accent_color,address,phone,whatsapp,working_hours,instagram,default_language,' +
+        'menu_categories(id,name,name_ky,sort_order,' +
+        'menu_items(id,category_id,name,name_ky,description,description_ky,weight,price,photo_url,is_available,sort_order))'
+      )
+      .eq('slug', cfg.VENUE_SLUG)
+      .single();
+
+    if (error) throw error;
+    if (!data) throw new Error('venue "' + cfg.VENUE_SLUG + '" not found');
+
+    const cats = normalizeFromDB(data);
+    if (!cats.length) throw new Error('no categories/items returned');
+
+    state.venue = data;
+    state.cats = cats;
+    state.source = 'db';
+    applyVenueInfo(data);
+    // applyVenueTheme(data); // OFF by design — see note in applyVenueTheme().
+    render();
+  } catch (e) {
+    useFallback((e && e.message) || 'fetch failed');
+  }
+}
+
+/* Wire simple venue text fields from the DB; HTML stays as the fallback when a
+   field is empty/unavailable. WhatsApp/booking links use the WA_NUMBER constant
+   and are intentionally NOT driven by the DB, so they can never break. */
+function applyVenueInfo(v) {
+  if (!v) return;
+  if (v.address) document.querySelectorAll('[data-venue="address"]').forEach((el) => { el.textContent = v.address; });
+  if (v.phone) {
+    const tel = 'tel:' + String(v.phone).replace(/[^\d+]/g, '');
+    document.querySelectorAll('[data-venue="phone"]').forEach((a) => { a.textContent = v.phone; if (a.tagName === 'A') a.setAttribute('href', tel); });
+  }
+  if (v.instagram) {
+    const handle = String(v.instagram).replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/$/, '');
+    const url = 'https://instagram.com/' + handle;
+    document.querySelectorAll('[data-venue="instagram"]').forEach((a) => { a.textContent = '@' + handle; if (a.tagName === 'A') a.setAttribute('href', url); });
+    document.querySelectorAll('[data-venue="instagram-href"]').forEach((a) => a.setAttribute('href', url));
+  }
+  // working_hours (jsonb: per-day open/close/closed) — NOT parsed in v1.
+  // Static "10:00 — 22:00" (contacts.hours i18n) stays. To wire per-day hours
+  // later: read v.working_hours here and write into [data-venue="hours"] after
+  // confirming the exact JSON shape.
+}
+
+/* OFF by design. The current CSS palette is intentional; only enable after
+   confirming the DB primary_color/accent_color equal #6B1F2A / #C9962E, or the
+   look may break. Not called anywhere yet. */
+function applyVenueTheme(v) {
+  if (!v) return;
+  if (v.primary_color) document.documentElement.style.setProperty('--maroon', v.primary_color);
+  if (v.accent_color) document.documentElement.style.setProperty('--gold', v.accent_color);
+}
+
+function showLoading() {
+  const html = `<div class="menu-loading"><span class="spinner" aria-hidden="true"></span><span>${esc(t('menu.loading'))}</span></div>`;
+  const root = document.getElementById('menuRoot');
+  const teaser = document.getElementById('menuTeaser');
+  if (root) root.innerHTML = html;
+  if (teaser) teaser.innerHTML = html;
+}
+
+// Single dispatcher: render whatever the current page has, from state.cats.
+function render() {
+  if (!state.cats.length) { showLoading(); return; }
+  renderMenu();
+  renderTeaser();
+  injectLogos();      // fill [data-logo="mark"] placeholders inside freshly rendered cards
+  observeReveals();
+}
 
 /* -------------------------------------------------------------------------
    LOGO — inline SVG wordmark "Efendi" (Playfair) with a minimalist Turkish
@@ -470,76 +622,85 @@ function applyLang(next) {
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   });
 
-  renderMenu();
-  renderTeaser();
+  // DB-driven venue fields re-applied so they survive a language toggle
+  // (overrides the i18n fallback text where the DB has a value).
+  applyVenueInfo(state.venue);
+
+  render();
 }
 
 /* -------------------------------------------------------------------------
-   4b) Render landing-page menu teaser (a few photo highlights -> menu.html)
+   4b) Dish card — shared by the full menu grid and the landing teaser.
+   `photoSrc` lets the teaser fall back to a category image; menu cards pass
+   only the item photo (=> muted placeholder when empty).
    ------------------------------------------------------------------------- */
+function cardMedia(photoSrc, alt) {
+  if (photoSrc) {
+    return `<div class="mcard__media"><img class="mcard__img" src="${esc(photoSrc)}" alt="${esc(alt)}" loading="lazy"></div>`;
+  }
+  return `<div class="mcard__media"><span class="mcard__ph" data-logo="mark" aria-hidden="true"></span></div>`;
+}
+
+function cardHTML(it) {
+  const w = it.weight ? `<span class="mcard__w">${esc(it.weight)}</span>` : '<span class="mcard__w"></span>';
+  return `<article class="mcard">
+      ${cardMedia(it.photo, pickName(it))}
+      <div class="mcard__body">
+        <h4 class="mcard__name">${esc(pickName(it))}</h4>
+        <div class="mcard__meta">${w}${priceHTML(it.price)}</div>
+      </div>
+    </article>`;
+}
+
+/* Landing teaser: one card per TEASER_CATEGORIES, preferring the first item
+   that has a photo (so admin-panel photo uploads flow through automatically),
+   backfilled from other categories up to TEASER_COUNT. Each links to its
+   category on menu.html. Photo falls back to the category image (fallback mode). */
 function renderTeaser() {
   const wrap = document.getElementById('menuTeaser');
   if (!wrap) return;
-  const ln = lang === 'kg' ? 'k' : 'r';
-  wrap.innerHTML = HIGHLIGHTS.map((id) => {
-    const c = MENU.find((m) => m.id === id);
-    if (!c) return '';
-    const from = lang === 'kg' ? `${minPrice(c)} сомдон` : `${t('teaser.from')} ${minPrice(c)} сом`;
-    return `<a class="tcard" href="menu.html#cat-${c.id}">
-        <span class="tcard__img"><img src="${c.img}" alt="${esc(c.t[ln])}" loading="lazy" width="700" height="300"></span>
-        <span class="tcard__body">
-          <span class="tcard__title">${esc(c.t[ln])}</span>
-          <span class="tcard__from">${esc(from)}</span>
-        </span>
+
+  const chosen = [];
+  const used = new Set();
+  const take = (c) => {
+    if (!c || used.has(c.id) || !c.items.length) return;
+    const item = c.items.find((i) => i.photo) || c.items[0];
+    chosen.push({ c, item });
+    used.add(c.id);
+  };
+  TEASER_CATEGORIES.forEach((nm) => take(state.cats.find((c) => c.name === nm)));
+  for (const c of state.cats) { if (chosen.length >= TEASER_COUNT) break; take(c); }
+
+  wrap.innerHTML = chosen.slice(0, TEASER_COUNT).map(({ c, item }) => {
+    const photo = item.photo || c.img || null;
+    return `<a class="mcard mcard--link" href="menu.html#${c.id}">
+        ${cardMedia(photo, pickName(item))}
+        <div class="mcard__body">
+          <span class="mcard__kicker">${esc(pickCat(c))}</span>
+          <h4 class="mcard__name">${esc(pickName(item))}</h4>
+          <div class="mcard__meta"><span class="mcard__w"></span>${priceHTML(item.price)}</div>
+        </div>
       </a>`;
   }).join('');
-  observeReveals();
 }
 
 /* -------------------------------------------------------------------------
-   5) Render full menu (category nav chips + category blocks) — menu.html
+   5) Full menu (sticky category chips + a card grid per category) — menu.html
    ------------------------------------------------------------------------- */
 function renderMenu() {
   const nav = document.getElementById('menuNav');
   const root = document.getElementById('menuRoot');
   if (!nav || !root) return;
 
-  const ln = lang === 'kg' ? 'k' : 'r'; // MENU strings key for the active language
-
-  nav.innerHTML = MENU.map((c) =>
-    `<a class="chip" href="#cat-${c.id}">${esc(c.t[ln])}</a>`
+  nav.innerHTML = state.cats.map((c) =>
+    `<a class="chip" href="#${c.id}">${esc(pickCat(c))}</a>`
   ).join('');
 
-  root.innerHTML = MENU.map((c) => {
-    const hero = c.img
-      ? `<div class="cat__hero">
-           <img src="${c.img}" alt="${esc(c.t[ln])}" loading="lazy" width="700" height="300">
-         </div>`
-      : '';
-    const note = c.note ? `<p class="cat__note">${esc(t(c.note))}</p>` : '';
-    const rows = c.items.map((it) => {
-      const name = esc(it[ln]);
-      const desc = (lang === 'kg' ? it.dk : it.d) || '';
-      const w = it.w ? `<span class="dish__w">${esc(it.w)}</span>` : '';
-      const price = it.p ? `${esc(it.p)} <span class="dish__cur">сом</span>` : '—';
-      return `<li class="dish">
-          <div class="dish__main">
-            <span class="dish__name">${name}</span>
-            ${desc ? `<span class="dish__desc">${esc(desc)}</span>` : ''}
-          </div>
-          <div class="dish__meta">${w}<span class="dish__price">${price}</span></div>
-        </li>`;
-    }).join('');
-
-    return `<article class="cat reveal" id="cat-${c.id}">
-        <h3 class="cat__title">${esc(c.t[ln])}</h3>
-        ${hero}
-        ${note}
-        <ul class="dish-list">${rows}</ul>
-      </article>`;
-  }).join('');
-
-  observeReveals();
+  root.innerHTML = state.cats.map((c) => `
+    <section class="menu-cat reveal" id="${c.id}">
+      <h3 class="menu-cat__title">${esc(pickCat(c))}</h3>
+      <div class="menu-grid">${c.items.map(cardHTML).join('')}</div>
+    </section>`).join('');
 }
 
 /* -------------------------------------------------------------------------
@@ -579,15 +740,19 @@ function initLightbox() {
   const lbImg = document.getElementById('lightboxImg');
   if (!lb || !lbImg) return;
 
+  const open = (src) => { if (!src) return; lbImg.src = src; lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false'); };
+
   document.querySelectorAll('[data-lightbox]').forEach((el) => {
-    el.addEventListener('click', () => {
-      const src = el.getAttribute('data-lightbox');
-      if (!src) return; // placeholder blocks have no real image yet
-      lbImg.src = src;
-      lb.classList.add('is-open');
-      lb.setAttribute('aria-hidden', 'false');
-    });
+    el.addEventListener('click', () => open(el.getAttribute('data-lightbox')));
   });
+
+  // Delegated: menu-card photos open in the lightbox. Teaser cards are wrapped
+  // in <a> (navigate to the category) so they are skipped here.
+  document.addEventListener('click', (e) => {
+    const img = e.target.closest && e.target.closest('.mcard__img');
+    if (img && !img.closest('a')) open(img.getAttribute('src'));
+  });
+
   const close = () => { lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true'); lbImg.src = ''; };
   lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lightbox__close')) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
@@ -636,7 +801,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.lang-btn').forEach((b) =>
     b.addEventListener('click', () => applyLang(b.dataset.lang))
   );
-  applyLang(lang);
+  applyLang(lang);     // static text + loading placeholder (state.cats still empty)
   initBooking();
   initLightbox();
   initNav();
@@ -644,4 +809,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // set min date on booking date field to today
   const d = document.getElementById('bk-date');
   if (d) d.min = new Date().toISOString().split('T')[0];
+
+  loadData();          // fetch menu+venue from Supabase, then render (or fall back to MENU)
 });
