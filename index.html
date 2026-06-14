@@ -95,8 +95,10 @@
           <h2 class="section__title" data-i18n="about.title">О ресторане</h2>
           <p data-i18n="about.text">Efendi — это вкус настоящей Турции в сердце Бишкека…</p>
         </div>
-        <!-- PLACEHOLDER: interior / open-kitchen photo. Swap images/placeholder-interior.jpg -->
-        <figure class="ph ph--about" data-fill="images/placeholder-interior.jpg">
+        <!-- STATIC photo slot (NOT from the DB). Drop a real file at images/about-1.jpg
+             to replace the placeholder. If the file is missing the placeholder stays
+             (no broken-image icon) — script.js preloads it before showing. -->
+        <figure class="ph ph--about" data-static-photo="images/about-1.jpg" data-static-alt="Интерьер Efendi — открытая кухня">
           <span class="ph__wm" data-logo="mark" aria-hidden="true"></span>
           <figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption>
         </figure>
@@ -106,10 +108,9 @@
     <!-- ===================== TURKISH BREAKFAST (strong offer) ===================== -->
     <section class="section breakfast" id="breakfast">
       <div class="container breakfast__inner reveal">
-        <!-- PLACEHOLDER: big breakfast photo. Swap images/placeholder-breakfast.jpg
-             (a cropped breakfast thumbnail exists in the menu, but a full hero shot
-             from the client would look best here) -->
-        <figure class="ph ph--breakfast" data-fill="images/placeholder-breakfast.jpg">
+        <!-- STATIC photo slot (NOT from the DB). Drop a real file at images/breakfast.jpg
+             to replace the placeholder (missing file => placeholder stays, no broken icon). -->
+        <figure class="ph ph--breakfast" data-static-photo="images/breakfast.jpg" data-static-alt="Турецкий завтрак Efendi">
           <span class="ph__wm" data-logo="mark" aria-hidden="true"></span>
           <figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption>
         </figure>
@@ -145,10 +146,11 @@
           <h2 class="section__title" data-i18n="gallery.title">Атмосфера</h2>
           <p class="section__sub" data-i18n="gallery.sub">Интерьер, открытая кухня и подача блюд.</p>
         </div>
-        <!-- PLACEHOLDER gallery: no real interior/atmosphere photos yet.
-             Swap each images/placeholder-gallery-N.jpg; set data-lightbox on the
-             tile to the real image to enable the lightbox. -->
-        <div class="grid-gallery reveal">
+        <!-- DB-driven gallery: script.js renderGallery() replaces these tiles with
+             photos from the gallery_images table (separate query, isolated from the
+             menu). While the table is empty / the fetch fails, these subtle
+             placeholders stay as-is. -->
+        <div class="grid-gallery reveal" id="galleryGrid">
           <figure class="ph ph--tile" data-fill="images/placeholder-gallery-1.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
           <figure class="ph ph--tile" data-fill="images/placeholder-gallery-2.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
           <figure class="ph ph--tile" data-fill="images/placeholder-gallery-3.jpg" data-lightbox=""><span class="ph__wm" data-logo="mark" aria-hidden="true"></span><figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption></figure>
@@ -162,8 +164,9 @@
     <!-- ===================== VIP ROOM ===================== -->
     <section class="section vip" id="vip">
       <div class="container vip__inner reveal">
-        <!-- PLACEHOLDER: VIP room photo. Swap images/placeholder-vip.jpg -->
-        <figure class="ph ph--vip" data-fill="images/placeholder-vip.jpg">
+        <!-- STATIC photo slot (NOT from the DB). Drop a real file at images/vip-1.jpg
+             to replace the placeholder (missing file => placeholder stays, no broken icon). -->
+        <figure class="ph ph--vip" data-static-photo="images/vip-1.jpg" data-static-alt="VIP-кабинка Efendi">
           <span class="ph__wm" data-logo="mark" aria-hidden="true"></span>
           <figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption>
         </figure>
@@ -270,7 +273,10 @@
   <!-- Lightbox -->
   <div class="lightbox" id="lightbox" aria-hidden="true">
     <button class="lightbox__close" aria-label="Закрыть">×</button>
-    <img class="lightbox__img" id="lightboxImg" src="" alt="" />
+    <figure class="lightbox__fig">
+      <img class="lightbox__img" id="lightboxImg" src="" alt="" />
+      <figcaption class="lightbox__cap" id="lightboxCap"></figcaption>
+    </figure>
   </div>
 
   <!-- Supabase JS (CDN, no build step). Exposes window.supabase.createClient.

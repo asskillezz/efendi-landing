@@ -195,6 +195,9 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
    style or replace the figure with <img>. The watermark + caption sit on top. */
 .ph__wm { display: inline-flex; color: var(--gold); opacity: 0.5; }
 .ph__wm .logo--mark { height: 70px; }
+/* Static photo overlaid on a .ph slot once its file loads (see initStaticPhotos). */
+.ph__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; z-index: 1; }
+.ph--filled .ph__wm, .ph--filled .ph__cap { display: none; }
 .ph__cap { color: var(--cream-dim); font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; }
 .ph--about, .ph--breakfast, .ph--vip { min-height: 280px; }
 .ph--tile { min-height: 200px; cursor: default; }
@@ -323,6 +326,14 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
 /* ---------- Gallery ---------- */
 .gallery { background: var(--ink); }
 .grid-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+/* DB-driven photo tiles (Атмосфера). Fixed aspect-ratio handles mixed upload sizes. */
+.g-tile {
+  margin: 0; border-radius: var(--radius); overflow: hidden; aspect-ratio: 4 / 3;
+  border: 1px solid rgba(201, 150, 46, 0.18);
+  background: linear-gradient(135deg, var(--maroon) 0%, var(--maroon-deep) 70%, var(--ink) 100%);
+}
+.gallery-photo { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; transition: transform 0.4s ease; }
+.g-tile:hover .gallery-photo { transform: scale(1.05); }
 
 /* ---------- VIP ---------- */
 .vip { background: var(--maroon-deep); }
@@ -374,8 +385,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
   background: rgba(10, 6, 7, 0.92);
 }
 .lightbox.is-open { display: flex; }
-.lightbox__img { max-width: 92vw; max-height: 86vh; border-radius: 12px; box-shadow: var(--shadow); }
-.lightbox__close { position: absolute; top: 18px; right: 22px; background: none; border: none; color: var(--cream); font-size: 2.4rem; line-height: 1; cursor: pointer; }
+.lightbox__fig { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.lightbox__img { max-width: 92vw; max-height: 82vh; border-radius: 12px; box-shadow: var(--shadow); }
+.lightbox__cap { color: var(--cream); margin-top: 12px; text-align: center; font-size: 0.95rem; max-width: 92vw; }
+.lightbox__close { position: absolute; top: 18px; right: 22px; background: none; border: none; color: var(--cream); font-size: 2.4rem; line-height: 1; cursor: pointer; z-index: 1; }
 
 /* =========================================================================
    Breakpoints

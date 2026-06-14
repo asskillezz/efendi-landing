@@ -407,7 +407,27 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
        { id, name, name_ky, desc, desc_ky, weight, price, photo } ] }]
    `price` is a number, a range-string ("340 / 440"), or null (=> «по запросу»).
    ------------------------------------------------------------------------- */
-const state = { venue: null, cats: [], source: 'loading' };
+const state = { venue: null, cats: [], gallery: [], source: 'loading' };
+
+// Efendi venue id — used by the standalone gallery query (kept independent of the
+// menu fetch so a gallery problem can never make the menu fall back).
+const VENUE_ID = '982eebde-a430-4464-9eda-93a5a7d81107';
+
+// Single shared Supabase client (memoized). One instance avoids the "Multiple
+// GoTrueClient instances" warning; persistSession:false skips auth storage we
+// never use (anon, read-only). Returns null if config/lib is unavailable.
+let _supa = null;
+function getDB() {
+  if (_supa) return _supa;
+  const cfg = window.EFENDI_CONFIG || {};
+  const hasKey = cfg.SUPABASE_ANON_KEY && cfg.SUPABASE_ANON_KEY !== 'PASTE_ANON_KEY_HERE';
+  if (!cfg.SUPABASE_URL || !hasKey) return null;
+  if (!(window.supabase && typeof window.supabase.createClient === 'function')) return null;
+  _supa = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return _supa;
+}
 
 // Russian category names that lead the landing teaser (matched against DB names).
 // Each teaser card prefers the category's first item that HAS a photo, so when an
@@ -478,7 +498,7 @@ async function loadData() {
   if (!hasLib) return useFallback('supabase-js library not loaded');
 
   try {
-    const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    const db = getDB();
     const { data, error } = await db
       .from('venues')
       .select(
@@ -504,6 +524,61 @@ async function loadData() {
   } catch (e) {
     useFallback((e && e.message) || 'fetch failed');
   }
+}
+
+/* Атмосфера gallery — a SEPARATE query (not embedded in the menu fetch) so a
+   gallery error stays contained: the menu is never affected. Empty table or a
+   failed fetch => leave the existing placeholder tiles untouched. */
+async function loadGallery() {
+  const db = getDB();
+  if (!db) return; // no config/lib -> placeholders stay (menu path already warned)
+
+  try {
+    const { data, error } = await db
+      .from('gallery_images')
+      .select('id,image_url,caption,sort_order,is_hero')
+      .eq('venue_id', VENUE_ID)
+      .order('sort_order', { ascending: true });
+    if (error) throw error;
+    state.gallery = (data || []).filter((g) => g.image_url);
+    renderGallery();
+  } catch (e) {
+    // Contained: do NOT touch the menu. Keep the placeholder tiles.
+    console.warn('[Efendi] Gallery fetch failed — keeping placeholders.', (e && e.message) || e);
+  }
+}
+
+/* Render the Атмосфера grid from state.gallery. Empty => keep the placeholders. */
+function renderGallery() {
+  const grid = document.getElementById('galleryGrid');
+  if (!grid || !state.gallery.length) return; // no photos yet -> leave placeholders intact
+  grid.innerHTML = state.gallery.map((g) => {
+    const cap = g.caption ? esc(g.caption) : '';
+    return `<figure class="g-tile">
+        <img class="gallery-photo" src="${esc(g.image_url)}" alt="${cap}" data-caption="${cap}" loading="lazy">
+      </figure>`;
+  }).join('');
+}
+
+/* Static photo slots (О ресторане / Завтраки / VIP). Preload the named file and
+   only overlay it once it actually loads — a missing file leaves the placeholder
+   visible with no broken-image icon. Not wired to the DB. */
+function initStaticPhotos() {
+  document.querySelectorAll('[data-static-photo]').forEach((fig) => {
+    const url = fig.getAttribute('data-static-photo');
+    if (!url) return;
+    const probe = new Image();
+    probe.onload = () => {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = fig.getAttribute('data-static-alt') || '';
+      img.className = 'ph__photo';
+      img.loading = 'lazy';
+      fig.appendChild(img);
+      fig.classList.add('ph--filled');
+    };
+    probe.src = url; // 404 => onload never fires => placeholder stays
+  });
 }
 
 /* Wire simple venue text fields from the DB; HTML stays as the fallback when a
@@ -550,6 +625,7 @@ function render() {
   if (!state.cats.length) { showLoading(); return; }
   renderMenu();
   renderTeaser();
+  renderGallery();    // no-op until gallery photos load; never wipes placeholders
   injectLogos();      // fill [data-logo="mark"] placeholders inside freshly rendered cards
   observeReveals();
 }
@@ -738,22 +814,33 @@ function initBooking() {
 function initLightbox() {
   const lb = document.getElementById('lightbox');
   const lbImg = document.getElementById('lightboxImg');
+  const lbCap = document.getElementById('lightboxCap');
   if (!lb || !lbImg) return;
 
-  const open = (src) => { if (!src) return; lbImg.src = src; lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false'); };
+  const open = (src, caption) => {
+    if (!src) return;
+    lbImg.src = src;
+    lbImg.alt = caption || '';
+    if (lbCap) { lbCap.textContent = caption || ''; lbCap.style.display = caption ? 'block' : 'none'; }
+    lb.classList.add('is-open');
+    lb.setAttribute('aria-hidden', 'false');
+  };
 
   document.querySelectorAll('[data-lightbox]').forEach((el) => {
     el.addEventListener('click', () => open(el.getAttribute('data-lightbox')));
   });
 
-  // Delegated: menu-card photos open in the lightbox. Teaser cards are wrapped
-  // in <a> (navigate to the category) so they are skipped here.
+  // Delegated: gallery photos (with caption) and menu-card photos open in the
+  // lightbox. Teaser cards are wrapped in <a> (navigate) so they are skipped.
   document.addEventListener('click', (e) => {
-    const img = e.target.closest && e.target.closest('.mcard__img');
+    if (!e.target.closest) return;
+    const gp = e.target.closest('.gallery-photo');
+    if (gp) { open(gp.getAttribute('src'), gp.getAttribute('data-caption')); return; }
+    const img = e.target.closest('.mcard__img');
     if (img && !img.closest('a')) open(img.getAttribute('src'));
   });
 
-  const close = () => { lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true'); lbImg.src = ''; };
+  const close = () => { lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true'); lbImg.src = ''; if (lbCap) lbCap.textContent = ''; };
   lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lightbox__close')) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 }
@@ -805,10 +892,12 @@ document.addEventListener('DOMContentLoaded', () => {
   initBooking();
   initLightbox();
   initNav();
+  initStaticPhotos();  // overlay images/about-1|breakfast|vip-1.jpg if those files exist
   observeReveals();
   // set min date on booking date field to today
   const d = document.getElementById('bk-date');
   if (d) d.min = new Date().toISOString().split('T')[0];
 
   loadData();          // fetch menu+venue from Supabase, then render (or fall back to MENU)
+  loadGallery();       // separate, isolated fetch for the Атмосфера gallery
 });
