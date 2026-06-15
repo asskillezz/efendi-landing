@@ -164,9 +164,11 @@
     <!-- ===================== VIP ROOM ===================== -->
     <section class="section vip" id="vip">
       <div class="container vip__inner reveal">
-        <!-- STATIC photo slot (NOT from the DB). Drop a real file at images/vip-1.jpg
-             to replace the placeholder (missing file => placeholder stays, no broken icon). -->
-        <figure class="ph ph--vip" data-static-photo="images/vip-1.jpg" data-static-alt="VIP-кабинка Efendi">
+        <!-- STATIC photo slot (NOT from the DB). VIP photo not ready yet, so the
+             preload is disabled to avoid a 404. TO ACTIVATE: drop the file at
+             images/vip-1.jpg and add back: data-static-photo="images/vip-1.jpg"
+             (about-1.jpg / breakfast.jpg above show the active form). -->
+        <figure class="ph ph--vip" data-static-alt="VIP-кабинка Efendi">
           <span class="ph__wm" data-logo="mark" aria-hidden="true"></span>
           <figcaption class="ph__cap" data-i18n="ph.soon">Фото скоро</figcaption>
         </figure>
@@ -270,13 +272,25 @@
     </div>
   </footer>
 
-  <!-- Lightbox -->
+  <!-- Lightbox: ONE element, two modes — is-photo (gallery, full uncropped image)
+       and is-detail (dish info: photo/placeholder + name + weight + price + desc). -->
   <div class="lightbox" id="lightbox" aria-hidden="true">
     <button class="lightbox__close" aria-label="Закрыть">×</button>
-    <figure class="lightbox__fig">
-      <img class="lightbox__img" id="lightboxImg" src="" alt="" />
-      <figcaption class="lightbox__cap" id="lightboxCap"></figcaption>
-    </figure>
+    <div class="lightbox__panel" role="dialog" aria-modal="true" aria-labelledby="lightboxName">
+      <div class="lightbox__media">
+        <img class="lightbox__img" id="lightboxImg" src="" alt="" />
+        <span class="lightbox__ph" id="lightboxPh" data-logo="mark" aria-hidden="true"></span>
+      </div>
+      <div class="lightbox__info">
+        <h3 class="lightbox__name" id="lightboxName"></h3>
+        <div class="lightbox__meta" id="lightboxMeta">
+          <span class="lightbox__w" id="lightboxWeight"></span>
+          <span class="lightbox__price" id="lightboxPrice"></span>
+        </div>
+        <p class="lightbox__desc" id="lightboxDesc"></p>
+        <p class="lightbox__cap" id="lightboxCap"></p>
+      </div>
+    </div>
   </div>
 
   <!-- Supabase JS (CDN, no build step). Exposes window.supabase.createClient.

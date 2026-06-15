@@ -717,9 +717,11 @@ function cardMedia(photoSrc, alt) {
   return `<div class="mcard__media"><span class="mcard__ph" data-logo="mark" aria-hidden="true"></span></div>`;
 }
 
-function cardHTML(it) {
+function cardHTML(it, ci, ii) {
   const w = it.weight ? `<span class="mcard__w">${esc(it.weight)}</span>` : '<span class="mcard__w"></span>';
-  return `<article class="mcard">
+  // data-c/data-i let the tap handler find the item in state.cats for the detail view.
+  const idAttr = (ci !== undefined) ? ` data-c="${ci}" data-i="${ii}" tabindex="0" role="button"` : '';
+  return `<article class="mcard"${idAttr}>
       ${cardMedia(it.photo, pickName(it))}
       <div class="mcard__body">
         <h4 class="mcard__name">${esc(pickName(it))}</h4>
@@ -772,10 +774,10 @@ function renderMenu() {
     `<a class="chip" href="#${c.id}">${esc(pickCat(c))}</a>`
   ).join('');
 
-  root.innerHTML = state.cats.map((c) => `
+  root.innerHTML = state.cats.map((c, ci) => `
     <section class="menu-cat reveal" id="${c.id}">
       <h3 class="menu-cat__title">${esc(pickCat(c))}</h3>
-      <div class="menu-grid">${c.items.map(cardHTML).join('')}</div>
+      <div class="menu-grid">${c.items.map((it, ii) => cardHTML(it, ci, ii)).join('')}</div>
     </section>`).join('');
 }
 
@@ -814,35 +816,83 @@ function initBooking() {
 function initLightbox() {
   const lb = document.getElementById('lightbox');
   const lbImg = document.getElementById('lightboxImg');
-  const lbCap = document.getElementById('lightboxCap');
   if (!lb || !lbImg) return;
+  const lbPh = document.getElementById('lightboxPh');
+  const lbName = document.getElementById('lightboxName');
+  const lbMeta = document.getElementById('lightboxMeta');
+  const lbWeight = document.getElementById('lightboxWeight');
+  const lbPrice = document.getElementById('lightboxPrice');
+  const lbDesc = document.getElementById('lightboxDesc');
+  const lbCap = document.getElementById('lightboxCap');
 
-  const open = (src, caption) => {
+  const show = (el, html) => { if (!el) return; el.innerHTML = html || ''; el.style.display = html ? '' : 'none'; };
+
+  // Photo mode (gallery): full uncropped image + optional caption, no panel chrome.
+  function openPhoto(src, caption) {
     if (!src) return;
-    lbImg.src = src;
-    lbImg.alt = caption || '';
-    if (lbCap) { lbCap.textContent = caption || ''; lbCap.style.display = caption ? 'block' : 'none'; }
-    lb.classList.add('is-open');
-    lb.setAttribute('aria-hidden', 'false');
+    lb.classList.add('is-photo'); lb.classList.remove('is-detail');
+    lbImg.src = src; lbImg.alt = caption || ''; lbImg.style.display = '';
+    if (lbPh) lbPh.style.display = 'none';
+    show(lbName, ''); show(lbWeight, ''); show(lbPrice, ''); show(lbDesc, ''); if (lbMeta) lbMeta.style.display = 'none';
+    show(lbCap, caption ? esc(caption) : '');
+    reveal();
+  }
+
+  // Detail mode (dish card): photo OR placeholder + name + weight + price + desc.
+  // Uses the same pickName/pickDesc/priceHTML as the cards (RU/KG + null price).
+  function openDetail(it) {
+    lb.classList.add('is-detail'); lb.classList.remove('is-photo');
+    if (it.photo) { lbImg.src = it.photo; lbImg.alt = pickName(it); lbImg.style.display = ''; if (lbPh) lbPh.style.display = 'none'; }
+    else { lbImg.removeAttribute('src'); lbImg.style.display = 'none'; if (lbPh) lbPh.style.display = ''; }
+    show(lbName, esc(pickName(it)));
+    const w = it.weight ? esc(it.weight) : '';
+    show(lbWeight, w);
+    show(lbPrice, priceHTML(it.price));
+    if (lbMeta) lbMeta.style.display = (w || it.price !== undefined) ? '' : 'none';
+    const d = pickDesc(it);                // '' when empty in both languages
+    show(lbDesc, d ? esc(d) : '');         // omit the line entirely when empty
+    show(lbCap, '');
+    reveal();
+  }
+
+  function reveal() { lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false'); }
+  const close = () => {
+    lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true');
+    lbImg.removeAttribute('src');
   };
 
+  // Gallery placeholder tiles carry data-lightbox="" (no real image) -> no-op.
   document.querySelectorAll('[data-lightbox]').forEach((el) => {
-    el.addEventListener('click', () => open(el.getAttribute('data-lightbox')));
+    el.addEventListener('click', () => openPhoto(el.getAttribute('data-lightbox')));
   });
 
-  // Delegated: gallery photos (with caption) and menu-card photos open in the
-  // lightbox. Teaser cards are wrapped in <a> (navigate) so they are skipped.
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest) return;
-    const gp = e.target.closest('.gallery-photo');
-    if (gp) { open(gp.getAttribute('src'), gp.getAttribute('data-caption')); return; }
-    const img = e.target.closest('.mcard__img');
-    if (img && !img.closest('a')) open(img.getAttribute('src'));
+  // Delegated taps:
+  //  - .gallery-photo  -> photo mode
+  //  - .mcard (menu page, has data-c, NOT inside <a>) -> dish detail
+  //  Teaser cards are <a> with no data-c, so they navigate (skipped here).
+  const openFromTarget = (target) => {
+    if (!target || !target.closest) return false;
+    const gp = target.closest('.gallery-photo');
+    if (gp) { openPhoto(gp.getAttribute('src'), gp.getAttribute('data-caption')); return true; }
+    const card = target.closest('.mcard');
+    if (card && card.dataset.c !== undefined && !card.closest('a')) {
+      const cat = state.cats[+card.dataset.c];
+      const it = cat && cat.items[+card.dataset.i];
+      if (it) { openDetail(it); return true; }
+    }
+    return false;
+  };
+  document.addEventListener('click', (e) => { openFromTarget(e.target); });
+  // Keyboard a11y: Enter/Space on a focused dish card opens the detail.
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) {
+      const card = e.target.closest && e.target.closest('.mcard[data-c]');
+      if (card) { e.preventDefault(); openFromTarget(card); }
+    }
+    if (e.key === 'Escape') close();
   });
 
-  const close = () => { lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true'); lbImg.src = ''; if (lbCap) lbCap.textContent = ''; };
-  lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lightbox__close')) close(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lightbox__close') || e.target.closest('.lightbox__close')) close(); });
 }
 
 /* -------------------------------------------------------------------------

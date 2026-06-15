@@ -85,6 +85,26 @@
     </div>
   </footer>
 
+  <!-- Lightbox: dish detail (is-detail) — same element/markup as index.html. -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox__close" aria-label="Закрыть">×</button>
+    <div class="lightbox__panel" role="dialog" aria-modal="true" aria-labelledby="lightboxName">
+      <div class="lightbox__media">
+        <img class="lightbox__img" id="lightboxImg" src="" alt="" />
+        <span class="lightbox__ph" id="lightboxPh" data-logo="mark" aria-hidden="true"></span>
+      </div>
+      <div class="lightbox__info">
+        <h3 class="lightbox__name" id="lightboxName"></h3>
+        <div class="lightbox__meta" id="lightboxMeta">
+          <span class="lightbox__w" id="lightboxWeight"></span>
+          <span class="lightbox__price" id="lightboxPrice"></span>
+        </div>
+        <p class="lightbox__desc" id="lightboxDesc"></p>
+        <p class="lightbox__cap" id="lightboxCap"></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Supabase JS (CDN). See config.example.js / config.js. Falls back to MENU. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>

@@ -246,14 +246,17 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
   transition: transform var(--t), border-color var(--t), box-shadow var(--t);
   color: inherit; height: 100%;
 }
+.mcard[data-c] { cursor: pointer; }
 .mcard:hover { transform: translateY(-3px); border-color: var(--gold); box-shadow: var(--shadow); }
+.mcard[data-c]:active { transform: translateY(-1px) scale(0.992); }
+.mcard[data-c]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 /* Fixed aspect ratio reserves space before images load -> no layout shift. */
 .mcard__media {
   position: relative; aspect-ratio: 16 / 10; overflow: hidden;
   background: linear-gradient(135deg, var(--maroon) 0%, var(--maroon-deep) 70%, var(--ink) 100%);
   display: flex; align-items: center; justify-content: center;
 }
-.mcard__img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; cursor: zoom-in; }
+.mcard__img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
 .mcard:hover .mcard__img { transform: scale(1.05); }
 /* Muted placeholder for the (currently many) photoless items — subtle, not loud. */
 .mcard__ph { display: inline-flex; color: var(--gold); opacity: 0.26; }
@@ -378,17 +381,50 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
 .footer__links a:hover { color: var(--gold); }
 .footer__rights { color: rgba(245,235,224,0.4); font-size: 0.82rem; }
 
-/* ---------- Lightbox ---------- */
+/* ---------- Lightbox (two modes: is-photo / is-detail) ---------- */
 .lightbox {
   position: fixed; inset: 0; z-index: 100; display: none;
   align-items: center; justify-content: center; padding: 24px;
   background: rgba(10, 6, 7, 0.92);
 }
 .lightbox.is-open { display: flex; }
-.lightbox__fig { margin: 0; display: flex; flex-direction: column; align-items: center; }
-.lightbox__img { max-width: 92vw; max-height: 82vh; border-radius: 12px; box-shadow: var(--shadow); }
-.lightbox__cap { color: var(--cream); margin-top: 12px; text-align: center; font-size: 0.95rem; max-width: 92vw; }
-.lightbox__close { position: absolute; top: 18px; right: 22px; background: none; border: none; color: var(--cream); font-size: 2.4rem; line-height: 1; cursor: pointer; z-index: 1; }
+.lightbox__close { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--cream); font-size: 2.4rem; line-height: 1; cursor: pointer; z-index: 2; }
+
+/* --- Detail mode (dish): a solid panel, media + info --- */
+.lightbox__panel {
+  width: min(520px, 92vw); max-height: 88vh; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: var(--ink-2); border: 1px solid rgba(201, 150, 46, 0.28);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.lightbox__media {
+  position: relative; flex: 0 0 auto; aspect-ratio: 16 / 10; overflow: hidden;
+  background: linear-gradient(135deg, var(--maroon) 0%, var(--maroon-deep) 70%, var(--ink) 100%);
+  display: flex; align-items: center; justify-content: center;
+}
+.lightbox__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lightbox__ph { display: inline-flex; color: var(--gold); opacity: 0.3; }
+.lightbox__ph .logo--mark { height: 60px; }
+.lightbox__info { padding: 16px 18px 20px; overflow-y: auto; }
+.lightbox__name { font-family: var(--font-display); font-weight: 600; font-size: 1.35rem; color: var(--cream); line-height: 1.2; }
+.lightbox__meta { display: flex; align-items: baseline; gap: 12px; margin-top: 10px; }
+.lightbox__w { color: rgba(245, 235, 224, 0.55); font-size: 0.86rem; }
+.lightbox__meta .mcard__price { margin-left: auto; font-size: 1.1rem; }
+.lightbox__desc { color: var(--cream-dim); font-size: 0.95rem; line-height: 1.5; margin-top: 12px; }
+.lightbox__cap { color: var(--cream); font-size: 0.95rem; text-align: center; margin-top: 12px; }
+
+/* --- Photo mode (gallery): full uncropped image, no panel chrome --- */
+.lightbox.is-photo .lightbox__panel {
+  background: none; border: none; box-shadow: none; width: auto; max-height: none; overflow: visible;
+}
+.lightbox.is-photo .lightbox__media {
+  aspect-ratio: auto; background: none; overflow: visible;
+}
+.lightbox.is-photo .lightbox__img {
+  width: auto; height: auto; max-width: 92vw; max-height: 82vh; object-fit: contain;
+  border-radius: 12px; box-shadow: var(--shadow);
+}
+.lightbox.is-photo .lightbox__info { padding: 0; }
 
 /* =========================================================================
    Breakpoints
